@@ -89,10 +89,12 @@ internal static class AnalysisFileParser
             Mode = (WarpMode)fields.Int32("WarpMode.Value"),
             Markers = fields.List(
                 "WarpMarkers",
-                path => new WarpMarker(
-                    fields.Double($"{path}.SecTime"),
-                    fields.Double($"{path}.BeatTime")
-                )
+                (path, id) =>
+                    new WarpMarker(
+                        fields.Double($"{path}.SecTime"),
+                        fields.Double($"{path}.BeatTime"),
+                        id
+                    )
             ),
             MarkersGenerated = fields.Bool("MarkersGenerated.Value"),
             TimeSignature = new TimeSignature(
@@ -662,6 +664,20 @@ internal static class AnalysisFileParser
 
             return [.. Enumerable.Range(0, count).Select(i => element($"{path}[{i}]"))];
         }
+
+        public List<T> List<T>(string path, Func<string, int, T> element) =>
+            [
+                .. List(path, elementPath => elementPath)
+                    .Select(
+                        (elementPath, index) =>
+                            element(
+                                elementPath,
+                                BinaryPrimitives.ReadInt32LittleEndian(
+                                    asd.AsSpan(layout.Ids[path].Elements[index])
+                                )
+                            )
+                    ),
+            ];
 
         public List<UserOnset> UserOnsets(string path)
         {
