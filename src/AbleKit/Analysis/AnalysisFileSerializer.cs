@@ -200,15 +200,21 @@ internal static class AnalysisFileSerializer
         file.Int32(clip.Color.Index);
 
         // A list: the next id, then each element's class name, id and fields, then an empty name.
-        // Ids are numbered afresh, as Live numbers a warp it has just made.
-        file.Int32(warp.Markers.Count);
+        // A marker keeps its id; one without is numbered from Live's next id, as Live numbers a new
+        // marker. That counter never goes down, so it is kept unless a marker's id passes it; a fresh
+        // warp has none and numbers 0, 1, 2…
+        var nextId = Math.Max(
+            warp.Markers.Max(marker => marker.Id + 1) ?? 0,
+            warp.NextMarkerId ?? 0
+        );
+        file.Int32(nextId + warp.Markers.Count(marker => marker.Id is null));
 
-        for (var i = 0; i < warp.Markers.Count; i++)
+        foreach (var marker in warp.Markers)
         {
             file.ClassName(MarkerClass);
-            file.Int32(i);
-            file.Double(warp.Markers[i].Seconds);
-            file.Double(warp.Markers[i].Beat);
+            file.Int32(marker.Id ?? nextId++);
+            file.Double(marker.Seconds);
+            file.Double(marker.Beat);
         }
 
         file.ClassName(string.Empty);
@@ -316,6 +322,11 @@ internal static class AnalysisFileSerializer
         if (analysis is { IsDefaultClipSaved: true, Warp.Markers.Count: < 2 })
             throw new InvalidOperationException(
                 "a saved clip needs at least 2 warp markers even with Warp off, and Live crashes without them: use Warp.Off(clipStart, tempo) for a clip with Warp off"
+            );
+
+        if (!analysis.Warp.HasValidMarkerIds)
+            throw new InvalidOperationException(
+                "warp marker ids must be 0 or more and no two the same: see Warp.HasValidMarkerIds"
             );
 
         for (var i = 1; i < markers.Count; i++)

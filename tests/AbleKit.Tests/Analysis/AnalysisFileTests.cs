@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using AbleKit.Analysis;
 
 namespace AbleKit.Tests.Analysis;
@@ -325,8 +326,18 @@ public sealed class AnalysisFileTests : IDisposable
         var written = AnalysisFile.Read(path);
         Assert.False(written.Warp.IsWarped);
         Assert.True(written.Warp.MarkersGenerated);
-        Assert.Equal(unwarped.Warp.Markers, written.Warp.Markers);
-        Assert.Equal(unwarped.Warp, written.Warp with { Markers = unwarped.Warp.Markers });
+        Assert.Equal(
+            unwarped.Warp.Markers.Select(marker => (marker.Seconds, marker.Beat)),
+            written.Warp.Markers.Select(marker => (marker.Seconds, marker.Beat))
+        );
+        Assert.Equal(
+            unwarped.Warp,
+            written.Warp with
+            {
+                Markers = unwarped.Warp.Markers,
+                NextMarkerId = null,
+            }
+        );
     }
 
     [Fact]
@@ -413,6 +424,166 @@ public sealed class AnalysisFileTests : IDisposable
         );
         Assert.Equal(warp with { Markers = [] }, reread.Warp with { Markers = [] });
         Assert.Equal(warp.Markers, reread.Warp.Markers);
+    }
+
+    [Fact]
+    public void Marker_ids_Live_gave_survive_a_read_and_write_byte_for_byte()
+    {
+        // Ids as Live leaves them after markers are moved and added: not 0, 1, 2…
+        var asd = File.ReadAllBytes(ClickTrack.Fixture("sidecar-clicks.asd"));
+        Assert.True(AnalysisFileParser.TryScan(asd, out var scan));
+
+        var list = scan.Layout.Ids["WarpMarkers"];
+        var live = asd.ToArray();
+
+        for (var i = 0; i < list.Elements.Length; i++)
+            BinaryPrimitives.WriteInt32LittleEndian(live.AsSpan(list.Elements[i]), 36 + i * 7);
+
+        BinaryPrimitives.WriteInt32LittleEndian(
+            live.AsSpan(list.Next),
+            36 + list.Elements.Length * 7 - 6
+        );
+
+        Assert.Equal(
+            Enumerable.Range(0, list.Elements.Length).Select(i => (int?)(36 + i * 7)),
+            AnalysisFile.Parse(live).Warp.Markers.Select(marker => marker.Id)
+        );
+        Assert.Equal(live, RoundTrip.Rewrite(live));
+    }
+
+    [Fact]
+    public void A_warp_copied_to_another_file_keeps_its_marker_ids()
+    {
+        var markers = Enumerable
+            .Range(0, 4)
+            .Select(i => new WarpMarker(i, i * 2, 100 + i * 3))
+            .ToArray();
+        var written = (Clicks() with { Warp = Clicks().Warp with { Markers = markers } }).ToBytes();
+
+        Assert.Equal(markers, AnalysisFile.Parse(written).Warp.Markers);
+        Assert.True(AnalysisFileParser.TryScan(written, out var scan));
+        Assert.Equal(
+            110,
+            BinaryPrimitives.ReadInt32LittleEndian(
+                written.AsSpan(scan.Layout.Ids["WarpMarkers"].Next)
+            )
+        );
+    }
+
+    [Fact]
+    public void A_fresh_warp_numbers_its_markers_from_zero()
+    {
+        var markers = Enumerable.Range(0, 5).Select(i => new WarpMarker(i, i * 2)).ToArray();
+        var written = (
+            Clicks() with
+            {
+                Warp = Clicks().Warp with { Markers = markers, NextMarkerId = null },
+            }
+        ).ToBytes();
+
+        Assert.Equal(
+            [0, 1, 2, 3, 4],
+            AnalysisFile.Parse(written).Warp.Markers.Select(marker => marker.Id!.Value)
+        );
+        Assert.True(AnalysisFileParser.TryScan(written, out var scan));
+        Assert.Equal(
+            5,
+            BinaryPrimitives.ReadInt32LittleEndian(
+                written.AsSpan(scan.Layout.Ids["WarpMarkers"].Next)
+            )
+        );
+    }
+
+    [Fact]
+    public void Markers_without_an_id_are_numbered_above_the_highest_given()
+    {
+        WarpMarker[] markers = [new(0, 0), new(1, 2, 40), new(2, 4), new(3, 6, 12), new(4, 8)];
+        var written = (Clicks() with { Warp = Clicks().Warp with { Markers = markers } }).ToBytes();
+        var reread = AnalysisFile.Parse(written).Warp.Markers;
+
+        Assert.Equal([41, 40, 42, 12, 43], reread.Select(marker => marker.Id!.Value));
+        Assert.True(AnalysisFileParser.TryScan(written, out var scan));
+        Assert.Equal(
+            44,
+            BinaryPrimitives.ReadInt32LittleEndian(
+                written.AsSpan(scan.Layout.Ids["WarpMarkers"].Next)
+            )
+        );
+    }
+
+    [Fact]
+    public void A_next_marker_id_above_the_highest_survives_a_read_and_write()
+    {
+        // Live's counter after markers were deleted: well above the highest id plus one.
+        var asd = File.ReadAllBytes(ClickTrack.Fixture("sidecar-clicks.asd"));
+        Assert.True(AnalysisFileParser.TryScan(asd, out var scan));
+
+        var list = scan.Layout.Ids["WarpMarkers"];
+        var live = asd.ToArray();
+        BinaryPrimitives.WriteInt32LittleEndian(live.AsSpan(list.Next), 500);
+
+        Assert.Equal(500, AnalysisFile.Parse(live).Warp.NextMarkerId);
+        Assert.Equal(live, RoundTrip.Rewrite(live));
+    }
+
+    [Fact]
+    public void A_new_marker_is_numbered_from_Lives_next_id_and_the_counter_moves_on()
+    {
+        var clicks = Clicks();
+        var warp = clicks.Warp with
+        {
+            Markers = [new(0, 0, 3), new(1, 2, 8), new(2, 4, 5), new(3, 6)],
+            NextMarkerId = 500,
+        };
+        var written = (clicks with { Warp = warp }).ToBytes();
+
+        Assert.Equal(500, AnalysisFile.Parse(written).Warp.Markers[3].Id);
+        Assert.True(AnalysisFileParser.TryScan(written, out var scan));
+        Assert.Equal(
+            501,
+            BinaryPrimitives.ReadInt32LittleEndian(
+                written.AsSpan(scan.Layout.Ids["WarpMarkers"].Next)
+            )
+        );
+    }
+
+    [Fact]
+    public void A_next_marker_id_below_the_highest_id_is_raised_never_written_below_it()
+    {
+        var warp = Clicks().Warp with { Markers = [new(0, 0, 7), new(1, 2, 20)], NextMarkerId = 3 };
+        var written = (Clicks() with { Warp = warp }).ToBytes();
+
+        Assert.True(AnalysisFileParser.TryScan(written, out var scan));
+        Assert.Equal(
+            21,
+            BinaryPrimitives.ReadInt32LittleEndian(
+                written.AsSpan(scan.Layout.Ids["WarpMarkers"].Next)
+            )
+        );
+    }
+
+    [Theory]
+    [InlineData(5, 5)]
+    [InlineData(-1, 3)]
+    public void Repeated_or_negative_marker_ids_are_refused_and_can_be_checked_first(int a, int b)
+    {
+        var warp = Clicks().Warp with { Markers = [new(0, 0, a), new(1, 2, b)] };
+
+        Assert.False(warp.HasValidMarkerIds);
+        Assert.Throws<InvalidOperationException>(() => (Clicks() with { Warp = warp }).ToBytes());
+    }
+
+    [Fact]
+    public void Distinct_marker_ids_in_any_order_are_valid()
+    {
+        Assert.True(
+            (
+                Clicks().Warp with
+                {
+                    Markers = [new(0, 0, 9), new(1, 2, 4), new(2, 4)],
+                }
+            ).HasValidMarkerIds
+        );
     }
 
     private string Copy(string fixture)

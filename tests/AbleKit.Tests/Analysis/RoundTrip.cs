@@ -6,15 +6,22 @@ namespace AbleKit.Tests.Analysis;
 /// <summary>What writing a file back should give: Live's bytes, with list ids numbered as on a fresh save.</summary>
 internal static class RoundTrip
 {
-    /// <summary>The file with every list's ids renumbered 0, 1, 2… and its next id set to the count.</summary>
+    /// <summary>
+    /// The file with every list's ids but the warp markers' renumbered 0, 1, 2… and its next id set to
+    /// the count; the markers keep the ids and next id Live gave them.
+    /// </summary>
     public static byte[] WithFreshIds(byte[] asd)
     {
         Assert.True(AnalysisFileParser.TryScan(asd, out var scan));
 
         var fresh = asd.ToArray();
 
-        foreach (var list in scan.Layout.Ids.Values)
+        foreach (var (path, list) in scan.Layout.Ids)
         {
+            // Live's own numbering of the warp markers is kept: their ids and the next id.
+            if (path is "WarpMarkers")
+                continue;
+
             BinaryPrimitives.WriteInt32LittleEndian(fresh.AsSpan(list.Next), list.Elements.Length);
 
             for (var i = 0; i < list.Elements.Length; i++)

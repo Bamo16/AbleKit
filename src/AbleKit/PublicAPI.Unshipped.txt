@@ -152,6 +152,7 @@ AbleKit.Analysis.Warp.GranularityTexture.init -> void
 static AbleKit.Analysis.Warp.Off(double clipStart, double tempo = 120) -> AbleKit.Analysis.Warp!
 AbleKit.Analysis.Warp.GranularityTones.get -> float
 AbleKit.Analysis.Warp.GranularityTones.init -> void
+AbleKit.Analysis.Warp.HasValidMarkerIds.get -> bool
 AbleKit.Analysis.Warp.IsWarped.get -> bool
 AbleKit.Analysis.Warp.IsWarped.init -> void
 AbleKit.Analysis.Warp.Markers.get -> System.Collections.Generic.IReadOnlyList<AbleKit.Analysis.WarpMarker>!
@@ -160,6 +161,8 @@ AbleKit.Analysis.Warp.MarkersGenerated.get -> bool
 AbleKit.Analysis.Warp.MarkersGenerated.init -> void
 AbleKit.Analysis.Warp.Mode.get -> AbleKit.Analysis.WarpMode
 AbleKit.Analysis.Warp.Mode.init -> void
+AbleKit.Analysis.Warp.NextMarkerId.get -> int?
+AbleKit.Analysis.Warp.NextMarkerId.init -> void
 AbleKit.Analysis.Warp.SecondsAt(double beat) -> double?
 AbleKit.Analysis.Warp.TempoAt(double seconds) -> double?
 AbleKit.Analysis.Warp.TimeSignature.get -> AbleKit.Analysis.TimeSignature
@@ -174,12 +177,15 @@ AbleKit.Analysis.Warp.Warp() -> void
 AbleKit.Analysis.WarpMarker
 AbleKit.Analysis.WarpMarker.Beat.get -> double
 AbleKit.Analysis.WarpMarker.Beat.init -> void
-AbleKit.Analysis.WarpMarker.Deconstruct(out double Seconds, out double Beat) -> void
+AbleKit.Analysis.WarpMarker.Deconstruct(out double Seconds, out double Beat, out int? Id) -> void
 AbleKit.Analysis.WarpMarker.Equals(AbleKit.Analysis.WarpMarker other) -> bool
+AbleKit.Analysis.WarpMarker.Id.get -> int?
+AbleKit.Analysis.WarpMarker.Id.init -> void
+AbleKit.Analysis.WarpMarker.SamePositionAs(AbleKit.Analysis.WarpMarker other) -> bool
 AbleKit.Analysis.WarpMarker.Seconds.get -> double
 AbleKit.Analysis.WarpMarker.Seconds.init -> void
 AbleKit.Analysis.WarpMarker.WarpMarker() -> void
-AbleKit.Analysis.WarpMarker.WarpMarker(double Seconds, double Beat) -> void
+AbleKit.Analysis.WarpMarker.WarpMarker(double Seconds, double Beat, int? Id = null) -> void
 AbleKit.Analysis.WarpMode
 AbleKit.Analysis.WarpMode.Beats = 0 -> AbleKit.Analysis.WarpMode
 AbleKit.Analysis.WarpMode.Complex = 4 -> AbleKit.Analysis.WarpMode

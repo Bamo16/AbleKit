@@ -268,7 +268,10 @@ With the first marker at 0 s and beat 0, this is the hidden handle alone: a warp
 
 [AbleKit](../README.md) reads a file into a model of every field and writes it back from that
 model, generating the schema rather than copying it. Every file measured, all 983 from Live 12.3
-and 12.4, writes back byte for byte once its list ids are numbered afresh (2026-10-01). The
+and 12.4, writes back byte for byte once its list ids are numbered afresh (2026-10-01), except the warp
+markers' ids and next id, which are kept (2026-12-03); 2 of 1402 sidecars in Bamo's library have a
+marker list's next id above the highest id plus one (deleted markers), and they too write back
+unchanged. The
 DBraun/AbletonParsing file from an earlier Live 12 writes back with its schema in the 12.3 order and
 nothing else changed.
 

@@ -15,6 +15,19 @@ public sealed class WarpTests
     }
 
     [Fact]
+    public void Markers_at_one_position_with_different_ids_are_unequal_but_in_the_same_position()
+    {
+        WarpMarker first = new(1.5, 4, 2);
+        WarpMarker second = new(1.5, 4, 9);
+
+        Assert.NotEqual(first, second);
+        Assert.True(first.SamePositionAs(second));
+        Assert.True(first.SamePositionAs(first with { Id = null }));
+        Assert.False(first.SamePositionAs(first with { Beat = 5 }));
+        Assert.False(first.SamePositionAs(first with { Seconds = 1.6 }));
+    }
+
+    [Fact]
     public void Off_gives_the_pair_Live_writes_at_the_clip_start()
     {
         var warp = AbleKit.Analysis.Warp.Off(22.0687449, 174);
