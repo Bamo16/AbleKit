@@ -12,6 +12,9 @@ All notable changes to AbleKit are listed here, following
   `Seconds` and `Beat`. Where you compared markers by position, for example a marker read from a
   file against one you built, use the new `WarpMarker.SamePositionAs`. `new WarpMarker(seconds, beat)`
   still compiles and has a null `Id`, and `Deconstruct` now returns three values.
+- **Breaking: `Warp` equality now compares `NextMarkerId` too, so a warp read from a file no longer
+  equals one you built with the same markers.** Compare with `warp with { NextMarkerId = null }`
+  where only the markers matter.
 - Writing a file keeps each warp marker's `Id` instead of renumbering the list 0, 1, 2…, as Live
   does when it saves. A marker without an id is numbered from Live's next id, and the list's next id
   is written back as Live had it.
