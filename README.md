@@ -93,8 +93,8 @@ raised.Write(@"C:\Samples\Break (up 1).wav.asd");
   The difference: list entries carry internal ids that record a file's editing history, and the
   writer numbers them afresh, as Live does for a new list. A warp marker keeps its own `Id`, so the
   order you placed markers in survives, and a marker made here without one is numbered after the
-  highest. Live's next-id counter can sit above the highest marker id when markers were deleted; the
-  writer writes one past the highest.
+  highest. Live's next-id counter, which can sit above the highest marker id when markers were
+  deleted, is read into `Warp.NextMarkerId` and written back, raised only when a marker's id passes it.
 - **It refuses what Live could not have written**, such as markers out of order, a saved clip with
   fewer than two markers (Live crashes on one even with Warp off: `Warp.Off` builds the pair Live
   writes) or an overview of the wrong size, with an `InvalidOperationException`, rather than leave Live to make sense of it.

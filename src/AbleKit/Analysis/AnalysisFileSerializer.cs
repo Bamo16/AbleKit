@@ -200,9 +200,13 @@ internal static class AnalysisFileSerializer
         file.Int32(clip.Color.Index);
 
         // A list: the next id, then each element's class name, id and fields, then an empty name.
-        // A marker keeps its id; one without is numbered above the highest, as Live numbers a new
-        // marker, and the next id is one past the highest, so a fresh warp numbers 0, 1, 2…
-        var nextId = warp.Markers.Max(marker => marker.Id + 1) ?? 0;
+        // A marker keeps its id; one without is numbered from Live's next id, as Live numbers a new
+        // marker. That counter never goes down, so it is kept unless a marker's id passes it; a fresh
+        // warp has none and numbers 0, 1, 2…
+        var nextId = Math.Max(
+            warp.Markers.Max(marker => marker.Id + 1) ?? 0,
+            warp.NextMarkerId ?? 0
+        );
         file.Int32(nextId + warp.Markers.Count(marker => marker.Id is null));
 
         foreach (var marker in warp.Markers)

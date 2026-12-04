@@ -28,6 +28,13 @@ public sealed record Warp
         && ids.All(id => id >= 0)
         && ids.Distinct().Count() == ids.Count;
 
+    /// <summary>
+    /// Live's counter for the next marker id, which never goes down: after markers are deleted it can
+    /// sit above the highest id plus one. Null for a warp made here. Writing raises it to above the
+    /// highest marker id when it is lower.
+    /// </summary>
+    public int? NextMarkerId { get; init; }
+
     /// <summary>Thought to mean Live's auto-warp placed the markers.</summary>
     public bool MarkersGenerated { get; init; }
 
@@ -140,7 +147,11 @@ public sealed record Warp
 /// Live's id for the marker, kept when it is moved; one added later gets a higher id, so ids record
 /// the order markers were placed in. Null for a marker made here: writing numbers it.
 /// </param>
-public readonly record struct WarpMarker(double Seconds, double Beat, int? Id = null);
+public readonly record struct WarpMarker(double Seconds, double Beat, int? Id = null)
+{
+    /// <summary>Whether <paramref name="other"/> is at the same seconds and beat, whatever its id.</summary>
+    public bool SamePositionAs(WarpMarker other) => Seconds == other.Seconds && Beat == other.Beat;
+}
 
 /// <summary>A time signature and where on the grid it takes effect.</summary>
 /// <param name="Numerator">Beats to the bar: the 3 in 3/4.</param>

@@ -161,6 +161,8 @@ AbleKit.Analysis.Warp.MarkersGenerated.get -> bool
 AbleKit.Analysis.Warp.MarkersGenerated.init -> void
 AbleKit.Analysis.Warp.Mode.get -> AbleKit.Analysis.WarpMode
 AbleKit.Analysis.Warp.Mode.init -> void
+AbleKit.Analysis.Warp.NextMarkerId.get -> int?
+AbleKit.Analysis.Warp.NextMarkerId.init -> void
 AbleKit.Analysis.Warp.SecondsAt(double beat) -> double?
 AbleKit.Analysis.Warp.TempoAt(double seconds) -> double?
 AbleKit.Analysis.Warp.TimeSignature.get -> AbleKit.Analysis.TimeSignature
@@ -179,6 +181,7 @@ AbleKit.Analysis.WarpMarker.Deconstruct(out double Seconds, out double Beat, out
 AbleKit.Analysis.WarpMarker.Equals(AbleKit.Analysis.WarpMarker other) -> bool
 AbleKit.Analysis.WarpMarker.Id.get -> int?
 AbleKit.Analysis.WarpMarker.Id.init -> void
+AbleKit.Analysis.WarpMarker.SamePositionAs(AbleKit.Analysis.WarpMarker other) -> bool
 AbleKit.Analysis.WarpMarker.Seconds.get -> double
 AbleKit.Analysis.WarpMarker.Seconds.init -> void
 AbleKit.Analysis.WarpMarker.WarpMarker() -> void

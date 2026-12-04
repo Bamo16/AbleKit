@@ -40,7 +40,28 @@ jobs:
         with:
           user: ${{ secrets.NUGET_USER }} # the nuget.org profile name, not the email address
       - run: dotnet nuget push "${{ steps.package.outputs.path }}" --api-key ${{ steps.login.outputs.NUGET_API_KEY }} --source https://api.nuget.org/v3/index.json --skip-duplicate
+      # The release notes are the tag's section of CHANGELOG.md, headed "## [1.2.3]"; rename
+      # "## [Unreleased]" to it before tagging.
+      - name: Take the release notes from CHANGELOG.md
+        shell: pwsh
+        run: |
+          $version = "${{ github.ref_name }}".TrimStart("v")
+          $notes = [System.Collections.Generic.List[string]]::new()
+          $inSection = $false
+          foreach ($line in Get-Content -LiteralPath CHANGELOG.md) {
+            if ($line -match '^## \[(?<Name>[^\]]+)\]') {
+              if ($inSection) { break }
+              $inSection = $Matches.Name -eq $version
+              continue
+            }
+            if ($inSection) { $notes.Add($line) }
+          }
+          $text = ($notes -join "`n").Trim()
+          if (-not $text) {
+            throw "CHANGELOG.md has no '## [$version]' section with notes. Rename '## [Unreleased]' to it and retag."
+          }
+          Set-Content -LiteralPath release-notes.md -Value $text
       - uses: softprops/action-gh-release@v2
         with:
           files: publish/*.nupkg
-          generate_release_notes: true
+          body_path: release-notes.md

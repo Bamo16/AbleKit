@@ -96,6 +96,7 @@ internal static class AnalysisFileParser
                         id
                     )
             ),
+            NextMarkerId = fields.ListNext("WarpMarkers"),
             MarkersGenerated = fields.Bool("MarkersGenerated.Value"),
             TimeSignature = new TimeSignature(
                 (int)fields.Float("TimeSignature.Numerator.Value"),
@@ -664,6 +665,11 @@ internal static class AnalysisFileParser
 
             return [.. Enumerable.Range(0, count).Select(i => element($"{path}[{i}]"))];
         }
+
+        public int? ListNext(string path) =>
+            layout.Ids.TryGetValue(path, out var list)
+                ? BinaryPrimitives.ReadInt32LittleEndian(asd.AsSpan(list.Next))
+                : null;
 
         public List<T> List<T>(string path, Func<string, int, T> element) =>
             [

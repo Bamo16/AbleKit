@@ -8,7 +8,7 @@ internal static class RoundTrip
 {
     /// <summary>
     /// The file with every list's ids but the warp markers' renumbered 0, 1, 2… and its next id set to
-    /// the count; the markers keep the ids Live gave them, with the next id one past the highest.
+    /// the count; the markers keep the ids and next id Live gave them.
     /// </summary>
     public static byte[] WithFreshIds(byte[] asd)
     {
@@ -18,16 +18,9 @@ internal static class RoundTrip
 
         foreach (var (path, list) in scan.Layout.Ids)
         {
+            // Live's own numbering of the warp markers is kept: their ids and the next id.
             if (path is "WarpMarkers")
-            {
-                var highest = list
-                    .Elements.Select(p => BinaryPrimitives.ReadInt32LittleEndian(asd.AsSpan(p)))
-                    .DefaultIfEmpty(-1)
-                    .Max();
-                BinaryPrimitives.WriteInt32LittleEndian(fresh.AsSpan(list.Next), highest + 1);
-
                 continue;
-            }
 
             BinaryPrimitives.WriteInt32LittleEndian(fresh.AsSpan(list.Next), list.Elements.Length);
 
