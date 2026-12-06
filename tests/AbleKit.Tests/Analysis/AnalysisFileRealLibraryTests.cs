@@ -68,11 +68,13 @@ public sealed class AnalysisFileRealLibraryTests
     [Fact]
     public void Transients_never_go_backwards_and_their_energies_are_at_most_one()
     {
-        // A position repeats now and then in Live's own lists, so equal neighbours are allowed.
+        // A position repeats now and then in Live's own lists, so equal neighbours are allowed. An
+        // energy is at most 1, and Live has written one slightly below 0 (-0.009, one transient in
+        // 1,835 sidecars), so anything from -0.01 up is accepted.
         var disordered = Warps()
             .Where(s =>
                 s.Analysis.Audio.Transients is not { } transients
-                || transients.Any(transient => transient.Energy is not (> 0 and <= 1))
+                || transients.Any(transient => transient.Energy is not (>= -0.01f and <= 1))
                 || transients
                     .Zip(transients.Skip(1))
                     .Any(pair => pair.Second.Position < pair.First.Position)

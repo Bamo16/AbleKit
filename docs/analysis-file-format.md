@@ -181,7 +181,7 @@ view lives only in the set, and *Save Default Clip* does not keep it (from the s
 | field | type | meaning |
 |---|---|---|
 | `OnSets.Positions` | int32 array, frames | **the transients Live detected**. Different per file, even for stems of one song (measured). In order, but a position is repeated now and then: 15 times in 881,841 transients (measured, 2026-10-01) |
-| `OnSets.TransitionEnergies` | float32 array | one strength per transient, from 0.0002 to 1.0 in the library (measured) |
+| `OnSets.TransitionEnergies` | float32 array | one strength per transient, from 0.0002 to 1.0 in the library, bar one transient at -0.009 in a consolidated clip's sidecar (measured, 2026-12-06) |
 | `OnSets.IsSet`, `OnSets.Version` | bool, int32 | true and 5 in all 983 files from Live 12.3 and 12.4; the Live 12 file from DBraun/AbletonParsing has version 4. Perhaps the version of the transient detector |
 | `UserOnsets.HasUserOnsets` | bool | **which list the clip shows**: on, `UserOnsets`; off, `OnSets` (observed, 2026-10-01) |
 | `UserOnsets.UserOnsets` | array of `OnsetEvent` (`Time` seconds, `Energy`, `IsVolatile`) | the transients as the saved clip holds them; empty until *Save Default Clip* (observed) |
