@@ -89,9 +89,10 @@ raised.Write(@"C:\Samples\Break (up 1).wav.asd");
 
 - **Live pairs an analysis file with the audio file named the same**, minus `.asd`. Where you write
   it, and why, is up to you.
-- **Writing a file back gives the bytes Live wrote**, checked against about a thousand real files.
-  The difference: list entries carry internal ids that record a file's editing history, and the
-  writer numbers them afresh, as Live does for a new list. A warp marker keeps its own `Id`, so the
+- **Writing a file back gives the bytes Live wrote**, byte for byte, checked against about two
+  thousand real files. List entries carry internal ids that record a file's editing history, and
+  the model keeps them: the overview's in `SampleOverview.FirstLevelId`, which a new overview
+  starts at 0, and each warp marker's in its own `Id`, so the
   order you placed markers in survives, and a marker made here without one is numbered after the
   highest. Live's next-id counter, which can sit above the highest marker id when markers were
   deleted, is read into `Warp.NextMarkerId` and written back, raised only when a marker's id passes it.

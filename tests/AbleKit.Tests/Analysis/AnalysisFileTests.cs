@@ -140,19 +140,69 @@ public sealed class AnalysisFileTests : IDisposable
     [InlineData("sidecar-tail-tempo.asd")]
     public void A_file_Live_wrote_writes_back_as_Live_wrote_it(string fixture)
     {
-        // Live's list ids record the file's editing history; the writer numbers them afresh.
         var asd = File.ReadAllBytes(ClickTrack.Fixture(fixture));
 
-        Assert.Equal(RoundTrip.WithFreshIds(asd), RoundTrip.Rewrite(asd));
+        Assert.Equal(asd, RoundTrip.Rewrite(asd));
+    }
+
+    [Fact]
+    public void An_overview_Live_drew_again_keeps_its_level_ids()
+    {
+        // Live redraws an overview with ids carrying on from the levels it replaced: 4, 5, 6… next 4 + count.
+        var asd = File.ReadAllBytes(ClickTrack.Fixture("sidecar-clicks.asd"));
+        Assert.True(AnalysisFileParser.TryScan(asd, out var scan));
+
+        var levels = scan.Layout.Ids["OverView.OverViewLevels"];
+        var live = asd.ToArray();
+
+        for (var i = 0; i < levels.Elements.Length; i++)
+            BinaryPrimitives.WriteInt32LittleEndian(live.AsSpan(levels.Elements[i]), 4 + i);
+
+        BinaryPrimitives.WriteInt32LittleEndian(
+            live.AsSpan(levels.Next),
+            4 + levels.Elements.Length
+        );
+
+        Assert.Equal(4, AnalysisFile.Parse(live).Audio.Overview.FirstLevelId);
+        Assert.Equal(live, RoundTrip.Rewrite(live));
+    }
+
+    [Fact]
+    public void An_extra_length_Live_recorded_survives_a_read_and_write()
+    {
+        // Live records one for some MP3s, 0 for every other file.
+        var asd = File.ReadAllBytes(ClickTrack.Fixture("sidecar-clicks.asd"));
+        Assert.True(AnalysisFileParser.TryScan(asd, out var scan));
+
+        var live = asd.ToArray();
+        BinaryPrimitives.WriteInt32LittleEndian(
+            live.AsSpan(scan.Layout.Values["ExtraLength.Value"]),
+            524
+        );
+
+        Assert.Equal(524, AnalysisFile.Parse(live).Audio.ExtraLength);
+        Assert.Equal(live, RoundTrip.Rewrite(live));
+    }
+
+    [Fact]
+    public void A_negative_first_level_id_is_refused()
+    {
+        var analysis = Clicks() with
+        {
+            Audio = Clicks().Audio with
+            {
+                Overview = Clicks().Audio.Overview with { FirstLevelId = -1 },
+            },
+        };
+
+        Assert.Throws<InvalidOperationException>(analysis.ToBytes);
     }
 
     [Fact]
     public void A_file_from_an_earlier_Live_12_differs_only_in_the_order_its_schema_lists_types()
     {
         // DBraun's file: the same type definitions, listed in another build's order.
-        var asd = RoundTrip.WithFreshIds(
-            File.ReadAllBytes(ClickTrack.Fixture("sidecar-loop-on.asd"))
-        );
+        var asd = File.ReadAllBytes(ClickTrack.Fixture("sidecar-loop-on.asd"));
         var written = RoundTrip.Rewrite(asd);
         var (start, end) = RoundTrip.Schema(asd);
 
@@ -165,9 +215,7 @@ public sealed class AnalysisFileTests : IDisposable
     [Fact]
     public void A_changed_setting_is_the_only_thing_that_changes()
     {
-        var asd = RoundTrip.WithFreshIds(
-            File.ReadAllBytes(ClickTrack.Fixture("sidecar-clicks.asd"))
-        );
+        var asd = File.ReadAllBytes(ClickTrack.Fixture("sidecar-clicks.asd"));
         Assert.True(AnalysisFile.TryParse(asd, out var analysis));
         Assert.True(AnalysisFileParser.TryScan(asd, out var scan));
 

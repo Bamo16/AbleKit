@@ -18,6 +18,8 @@ AbleKit.Analysis.AudioAnalysis
 AbleKit.Analysis.AudioAnalysis.<Clone>$() -> AbleKit.Analysis.AudioAnalysis!
 AbleKit.Analysis.AudioAnalysis.AudioAnalysis() -> void
 AbleKit.Analysis.AudioAnalysis.Equals(AbleKit.Analysis.AudioAnalysis? other) -> bool
+AbleKit.Analysis.AudioAnalysis.ExtraLength.get -> int
+AbleKit.Analysis.AudioAnalysis.ExtraLength.init -> void
 AbleKit.Analysis.AudioAnalysis.HasUserOnsets.get -> bool
 AbleKit.Analysis.AudioAnalysis.HasUserOnsets.init -> void
 AbleKit.Analysis.AudioAnalysis.HeadTable.get -> System.Collections.Generic.IReadOnlyList<int>!
@@ -91,6 +93,8 @@ AbleKit.Analysis.SampleOverview.BinCount.get -> int
 AbleKit.Analysis.SampleOverview.ChannelCount.get -> int
 AbleKit.Analysis.SampleOverview.ChannelCount.init -> void
 AbleKit.Analysis.SampleOverview.Equals(AbleKit.Analysis.SampleOverview? other) -> bool
+AbleKit.Analysis.SampleOverview.FirstLevelId.get -> int
+AbleKit.Analysis.SampleOverview.FirstLevelId.init -> void
 AbleKit.Analysis.SampleOverview.Levels.get -> System.Collections.Generic.IReadOnlyList<System.ReadOnlyMemory<System.Half>>!
 AbleKit.Analysis.SampleOverview.Levels.init -> void
 AbleKit.Analysis.SampleOverview.PeakBetween(long fromSample, long toSample) -> float

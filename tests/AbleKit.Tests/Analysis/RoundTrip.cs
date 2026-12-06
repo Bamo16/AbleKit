@@ -3,34 +3,9 @@ using AbleKit.Analysis;
 
 namespace AbleKit.Tests.Analysis;
 
-/// <summary>What writing a file back should give: Live's bytes, with list ids numbered as on a fresh save.</summary>
+/// <summary>Writing a file back, and where a file's schema lies, for comparing a rewrite with Live's bytes.</summary>
 internal static class RoundTrip
 {
-    /// <summary>
-    /// The file with every list's ids but the warp markers' renumbered 0, 1, 2… and its next id set to
-    /// the count; the markers keep the ids and next id Live gave them.
-    /// </summary>
-    public static byte[] WithFreshIds(byte[] asd)
-    {
-        Assert.True(AnalysisFileParser.TryScan(asd, out var scan));
-
-        var fresh = asd.ToArray();
-
-        foreach (var (path, list) in scan.Layout.Ids)
-        {
-            // Live's own numbering of the warp markers is kept: their ids and the next id.
-            if (path is "WarpMarkers")
-                continue;
-
-            BinaryPrimitives.WriteInt32LittleEndian(fresh.AsSpan(list.Next), list.Elements.Length);
-
-            for (var i = 0; i < list.Elements.Length; i++)
-                BinaryPrimitives.WriteInt32LittleEndian(fresh.AsSpan(list.Elements[i]), i);
-        }
-
-        return fresh;
-    }
-
     /// <summary>Where the first chunk's schema lies: from its type count to the instance.</summary>
     public static (int Start, int End) Schema(byte[] asd)
     {

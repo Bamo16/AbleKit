@@ -127,6 +127,10 @@ internal static class AnalysisFileParser
                 ),
                 SamplesPerBinLog2 = fields.Int32("OverView.SamplesPerBinLog2"),
                 ChannelCount = channels,
+                FirstLevelId = fields.List("OverView.OverViewLevels", (_, id) => id)
+                    is [var first, ..]
+                    ? first
+                    : 0,
             },
             HeadTable = scan.HeadTable,
             Transients =
@@ -145,6 +149,7 @@ internal static class AnalysisFileParser
                 )
                 : null,
             OriginalFileSize = fields.Int32("OriginalFileSize.Value"),
+            ExtraLength = fields.Int32("ExtraLength.Value"),
         };
 
         if (fields.Missing is { } missing)

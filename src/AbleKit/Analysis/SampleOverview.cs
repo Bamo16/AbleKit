@@ -20,6 +20,13 @@ public sealed record SampleOverview
     /// <summary>How many channels each bin holds.</summary>
     public required int ChannelCount { get; init; }
 
+    /// <summary>
+    /// Live's id for the finest level; each coarser level's is 1 more. 0 for an overview Live drew
+    /// once; one it drew again carries on from the ids of the levels it replaced (4 after a 4-level
+    /// overview). It means nothing to Live's display and is kept so a file writes back unchanged.
+    /// </summary>
+    public int FirstLevelId { get; init; }
+
     /// <summary>How many sample frames each of the finest level's bins covers.</summary>
     public int SamplesPerBin => 1 << SamplesPerBinLog2;
 

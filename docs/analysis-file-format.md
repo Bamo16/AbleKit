@@ -110,6 +110,9 @@ instance:
   count and is not one: it is an id allocator, higher than every element's id. The ids record the
   list's editing history: a warp Live has just made is numbered 0, 1, 2… with the allocator at the
   count, and deleting and adding markers leaves gaps (measured on the click fixtures, 2026-10-01).
+  The overview's levels are numbered in a run with the allocator one past the last: 0, 1, 2… for
+  an overview drawn once, and 4, 5, 6, 7 with the allocator at 8 for one Live drew again over a
+  4-level one (11 of 2,046 sidecars, all others from 0; measured 2026-12-06).
 - **`RemoteableArray`** (field count −3): an int32 count, the element class name (written even
   when the count is 0), then the elements packed, with no names or ids.
 
@@ -208,14 +211,14 @@ files). The second chunk repeats it exactly, in all 983.
 
 | field | type | meaning |
 |---|---|---|
-| `ExtraLength` | int32 | 0 everywhere |
+| `ExtraLength` | int32 | 0 for every WAV and FLAC; on 10 of 14 MP3s a value from 524 to 5106, meaning not known (measured, 2,046 sidecars, 2026-12-06) |
 | `OriginalFileSize` | int32, bytes | the audio's size when it was analyzed (measured: matches on 952 of 969, 2026-10-01). Live does not re-analyse a file whose audio later changed: the other 17 still draw the waveform of audio since replaced |
 | `OverView.OverViewLevels` | list of float16 arrays | **the waveform**: a minimum and a maximum per channel per bin, interleaved (min₀ max₀ min₁ max₁), as float16 **truncated toward zero**. Each coarser level is the minimum and maximum over the finer level's bins. Reproduced bit for bit from the decoded audio, a WAV and a 24-bit FLAC, at every level (measured, 2026-10-01) |
 | `OverView.SamplesPerBinLog2` | int32 | level *k*'s bin is 2^(`SamplesPerBinLog2` × (*k* + 1)) samples. 7 up to 16,716,224 frames, 8 from 17,070,528 (measured, 983 files): consistent with 7 up to 2^24 frames, about 6:20 at 44.1 kHz. The levels go on until one has a single bin (measured, 983 files) |
 | `OverView.ChannelCount`, `.Version` | int32 | the channels, and 2 everywhere |
 
 The head's trailing bytes follow the channels too: two zero bytes per channel, in all 983 files.
-`ExtraLength` is 0 and the first chunk's int32 365 in all 983.
+`ExtraLength` is 0 and the first chunk's int32 365 in all 983, none of them MP3s.
 
 The overview rule is checked by a writer too: built from the decoded audio, it reproduced Live's
 overview for every level of the stereo and mono click fixtures, and for three vocal stems of 4 to 5
@@ -267,11 +270,10 @@ With the first marker at 0 s and beat 0, this is the hidden handle alone: a warp
 ## Writing one
 
 [AbleKit](../README.md) reads a file into a model of every field and writes it back from that
-model, generating the schema rather than copying it. Every file measured, all 983 from Live 12.3
-and 12.4, writes back byte for byte once its list ids are numbered afresh (2026-10-01), except the warp
-markers' ids and next id, which are kept (2026-12-03); 2 of 1402 sidecars in Bamo's library have a
-marker list's next id above the highest id plus one (deleted markers), and they too write back
-unchanged. The
+model, generating the schema rather than copying it. Every file measured writes back byte for
+byte, list ids included: all 2,046 sidecars of a Live 12.3 and 12.4 library (2026-12-06). The warp
+markers keep their ids and next id, among them 2 lists whose next id sits above the highest id plus
+one (deleted markers); the overview keeps its first level's id; and `ExtraLength` is kept. The
 DBraun/AbletonParsing file from an earlier Live 12 writes back with its schema in the 12.3 order and
 nothing else changed.
 

@@ -133,7 +133,7 @@ public sealed record AnalysisFile
 
     /// <summary>
     /// The file as Live 12 writes it. Reading a file Live wrote and writing it back gives the same
-    /// bytes, except that other lists' internal ids are numbered afresh (a warp marker keeps its own).
+    /// bytes, list ids included.
     /// </summary>
     /// <exception cref="InvalidOperationException">
     /// The marker ids are negative or repeated (<see cref="Warp.HasValidMarkerIds"/>), the markers do not advance, a saved clip has fewer than 2 markers whether Warp is on or off

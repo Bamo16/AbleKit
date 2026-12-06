@@ -41,6 +41,12 @@ public sealed record AudioAnalysis
     public int OriginalFileSize { get; init; }
 
     /// <summary>
+    /// A count Live records for some MP3s, from 524 to 5106 in the files measured, and 0 for WAV, FLAC
+    /// and most MP3s. What it counts is not known; keep the value read.
+    /// </summary>
+    public int ExtraLength { get; init; }
+
+    /// <summary>
     /// An analysis of decoded audio as Live would write it: the overview drawn bit for bit as Live
     /// draws it, the transients given, and the file's size. The library does not detect transients.
     /// </summary>

@@ -128,7 +128,6 @@ public sealed class AnalysisFileRealLibraryTests
     [Fact]
     public void Every_sidecar_in_the_library_writes_back_as_Live_wrote_it()
     {
-        // Live's list ids record the file's editing history; the writer numbers them afresh.
         var changed = RealLibrary
             .SampleFolders()
             .SelectMany(folder =>
@@ -139,7 +138,7 @@ public sealed class AnalysisFileRealLibraryTests
                 // A saved clip without markers is never Live's, and the writer refuses it.
                 && AnalysisFile.Parse(asd)
                     is not { IsDefaultClipSaved: true, Warp.Markers.Count: < 2 }
-                && !RoundTrip.Rewrite(asd).AsSpan().SequenceEqual(RoundTrip.WithFreshIds(asd))
+                && !RoundTrip.Rewrite(asd).AsSpan().SequenceEqual(asd)
             )
             .Select(Path.GetFileName)
             .ToList();

@@ -244,15 +244,17 @@ internal static class AnalysisFileSerializer
 
         WriteTempoEstimate(file, audio.TempoEstimate);
 
-        file.Int32(0);
+        file.Int32(audio.ExtraLength);
         file.Int32(audio.OriginalFileSize);
 
-        file.Int32(audio.Overview.Levels.Count);
+        // The levels are numbered on from the first one's id, the next id one past the last.
+        var firstLevelId = audio.Overview.FirstLevelId;
+        file.Int32(firstLevelId + audio.Overview.Levels.Count);
 
         for (var i = 0; i < audio.Overview.Levels.Count; i++)
         {
             file.ClassName(LevelClass);
-            file.Int32(i);
+            file.Int32(firstLevelId + i);
             file.Array(audio.Overview.Levels[i].Span);
         }
 
@@ -355,6 +357,9 @@ internal static class AnalysisFileSerializer
             throw new InvalidOperationException(
                 "the overview's channels or bin size are out of range"
             );
+
+        if (overview.FirstLevelId < 0)
+            throw new InvalidOperationException("the overview's first level id is negative");
 
         // Each level has 2^log2 of the previous level's bins, rounded up, down to a single bin.
         var perBin = 2 * overview.ChannelCount;

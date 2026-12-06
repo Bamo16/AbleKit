@@ -20,6 +20,10 @@ All notable changes to AbleKit are listed here, following
   is written back as Live had it.
 - `AnalysisFile.ToBytes` and `Write` refuse marker ids that are negative or repeated, with an
   `InvalidOperationException`. Check first with `Warp.HasValidMarkerIds`.
+- Writing a file keeps the overview levels' ids and `ExtraLength` as Live wrote them, so every file
+  Live wrote now writes back byte for byte. Before, an overview Live had drawn again (levels
+  numbered from 4, say) was renumbered from 0, and an MP3's nonzero `ExtraLength` was written as 0.
+  The overview's ids and `ExtraLength` now take part in `SampleOverview` and `AudioAnalysis` equality.
 
 ### Added
 
@@ -30,3 +34,6 @@ All notable changes to AbleKit are listed here, following
   deletions it can sit above the highest id plus one. It is read from a file and written back, and
   raised only when a marker's id passes it.
 - `Warp.HasValidMarkerIds`.
+- `SampleOverview.FirstLevelId`: Live's id for the finest overview level, the others following it.
+  0 for a new overview; a negative one is refused when writing.
+- `AudioAnalysis.ExtraLength`: a count Live records for some MP3s, kept as read.
