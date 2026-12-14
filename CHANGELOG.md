@@ -3,7 +3,7 @@
 All notable changes to AbleKit are listed here, following
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). A release's notes are its section of this file.
 
-## [Unreleased]
+## [0.1.0-preview.5] - 2026-12-14
 
 ### Changed
 
