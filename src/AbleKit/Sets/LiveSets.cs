@@ -1,7 +1,5 @@
 using System.Collections.Concurrent;
-using System.IO.Compression;
 using System.Net;
-using System.Text;
 using System.Text.RegularExpressions;
 
 namespace AbleKit.Sets;
@@ -14,8 +12,6 @@ namespace AbleKit.Sets;
 /// <param name="time">The clock that stamps backups; the system clock when null.</param>
 public sealed partial class LiveSets(string projectsRoot, TimeProvider? time = null)
 {
-    private const string BackupFolder = "Backup";
-
     private readonly TimeProvider _time = time ?? TimeProvider.System;
     private readonly ConcurrentDictionary<string, Referenced> _cache = new(
         StringComparer.OrdinalIgnoreCase
@@ -57,14 +53,7 @@ public sealed partial class LiveSets(string projectsRoot, TimeProvider? time = n
     /// <exception cref="ArgumentException"><paramref name="backupLabel"/> is empty or cannot be in a file name.</exception>
     public SetRelinkResult Relink(IReadOnlyList<SampleMove> moves, string backupLabel)
     {
-        if (
-            string.IsNullOrWhiteSpace(backupLabel)
-            || backupLabel.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0
-        )
-            throw new ArgumentException(
-                $"'{backupLabel}' cannot go in a file name",
-                nameof(backupLabel)
-            );
+        SetFile.CheckLabel(backupLabel);
 
         var renamed = moves
             .DistinctBy(move => Normalize(move.From), StringComparer.OrdinalIgnoreCase)
@@ -83,8 +72,8 @@ public sealed partial class LiveSets(string projectsRoot, TimeProvider? time = n
             {
                 var xml = Read(set) ?? throw new InvalidDataException("the set could not be read");
 
-                Backup(set, backupLabel);
-                Write(set, Relinked(xml, renamed));
+                SetFile.Backup(set, backupLabel, _time);
+                SetFile.Write(set, Relinked(xml, renamed));
                 relinked.Add(set);
             }
             catch (Exception ex)
@@ -135,20 +124,6 @@ public sealed partial class LiveSets(string projectsRoot, TimeProvider? time = n
             }
         );
 
-    private void Backup(string set, string label)
-    {
-        var folder = Path.Combine(Path.GetDirectoryName(set)!, BackupFolder);
-        Directory.CreateDirectory(folder);
-
-        File.Copy(
-            set,
-            Path.Combine(
-                folder,
-                $"{Path.GetFileNameWithoutExtension(set)} [{label} {_time.GetLocalNow():yyyy-MM-dd HHmmss}].als"
-            )
-        );
-    }
-
     private static string? Read(string set)
     {
         try
@@ -160,18 +135,6 @@ public sealed partial class LiveSets(string projectsRoot, TimeProvider? time = n
         {
             return null;
         }
-    }
-
-    /// <summary>Writes beside the set and swaps it in, so a failure leaves the set as it was.</summary>
-    private static void Write(string set, string xml)
-    {
-        var temporary = $"{set}.tmp";
-
-        using (var file = File.Create(temporary))
-        using (var gzip = new GZipStream(file, CompressionLevel.Optimal))
-            gzip.Write(new UTF8Encoding(false).GetBytes(xml));
-
-        File.Move(temporary, set, overwrite: true);
     }
 
     /// <summary>Every sample path a set references, read again only when the set's stamp moves.</summary>
@@ -201,7 +164,7 @@ public sealed partial class LiveSets(string projectsRoot, TimeProvider? time = n
     private bool IsBackup(string set) =>
         Path.GetRelativePath(projectsRoot, set)
             .Split(Path.DirectorySeparatorChar)
-            .Contains(BackupFolder, StringComparer.OrdinalIgnoreCase);
+            .Contains(SetFile.BackupFolder, StringComparer.OrdinalIgnoreCase);
 
     // Live escapes only the ampersand, the one XML special character a file name can hold.
     private static string Escape(string value) => value.Replace("&", "&amp;");
