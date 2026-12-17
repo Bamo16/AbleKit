@@ -97,7 +97,7 @@ public sealed partial class LiveSetRealLibraryTests
                 )
         );
 
-    private static List<string> SetsIn(string projects) =>
+    internal static List<string> SetsIn(string projects) =>
         [
             .. Directory
                 .EnumerateFiles(projects, "*.als", SearchOption.AllDirectories)
@@ -110,7 +110,7 @@ public sealed partial class LiveSetRealLibraryTests
         ];
 
     /// <summary>The set's XML as text, opened shared since Live may have the set open.</summary>
-    private static string RawXml(string path)
+    internal static string RawXml(string path)
     {
         using var file = new FileStream(
             path,
