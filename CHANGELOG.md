@@ -5,6 +5,8 @@ All notable changes to AbleKit are listed here, following
 
 ## [Unreleased]
 
+## [0.1.0-preview.6] - 2026-12-17
+
 ### Added
 
 - **`LiveSet`: read what is inside a Live set (`.als`).** `LiveSet.Read`, `TryRead`, `Parse` and
@@ -26,7 +28,8 @@ All notable changes to AbleKit are listed here, following
   locators (`AddLocator`, `EditLocator`, `RemoveLocator`); and the opening tempo (`SetTempo`).
   Moving, deleting or duplicating a group track, a track in a group or a return track is refused.
   `Save` backs the set up into its `Backup` folder first, as `LiveSets.Relink` does, and refuses a
-  file that changed since it was opened. That Live opens an edited set is not proved.
+  file that changed since it was opened. Checked by hand in Live on one set: an edited set (a track
+  delay changed, tracks duplicated) opened as expected, and saving it changed nothing.
 
 ## [0.1.0-preview.5] - 2026-12-14
 
