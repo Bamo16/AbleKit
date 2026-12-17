@@ -3,6 +3,21 @@
 All notable changes to AbleKit are listed here, following
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). A release's notes are its section of this file.
 
+## [Unreleased]
+
+### Added
+
+- **`LiveSet`: read what is inside a Live set (`.als`).** `LiveSet.Read`, `TryRead`, `Parse` and
+  `TryParse` give the writing program and file version, the opening tempo and time signature with
+  their changes along the arrangement, the locators, and the tracks (audio, MIDI, group, return) with
+  name, color, group, on/off and track delay. Audio clips, arrangement and session, carry their loop,
+  start offset, gain, pitch, sample path and a `Warp` with its `WarpMarker`s, ids included; MIDI
+  clips carry name and position. `SetAudioClip.ArrangementBeat` and `ClipBeat` convert between a beat
+  in a clip and an arrangement beat. The ids of tracks, clips, warp markers and locators are kept.
+  This is a partial, read-only view: devices, notes, scenes and the rest of the format are left out,
+  and nothing writes a set from it.
+- The set is opened shared, so a set open in Live reads too.
+
 ## [0.1.0-preview.5] - 2026-12-14
 
 ### Changed

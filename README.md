@@ -8,10 +8,13 @@ keeps about the files in your library:
 - **the tags** in each folder's `Ableton Folder Info` XMP store, which it can also write;
 - **the tags** in Live's own file index, the database behind the browser, and every tag Live
   knows;
-- **the samples your Live sets use**: which sets use a file, and pointing them at it when it moves.
+- **the samples your Live sets use**: which sets use a file, and pointing them at it when it moves;
+- **what is inside a Live set**, read only: tempo and time signature, locators, tracks, and audio
+  and MIDI clips with their warps. This part of the format is covered on purpose and no further;
+  [AbleSharp](https://github.com/theokyr/AbleSharp) is another C# library for sets, which also writes them.
 
-AbleKit is about the files in your library. It does not model what is inside a set, such as tracks,
-clips or devices; for that, see [AbleSharp](https://github.com/theokyr/AbleSharp).
+AbleKit is about the files in your library. It reads the parts of a set that those files meet, not
+devices or notes, and it does not save a set.
 
 > [!CAUTION]
 > **Unofficial.** Not made, endorsed or supported by Ableton. The formats are undocumented and were
@@ -252,12 +255,62 @@ What the relink does:
 - **Close the set in Live first.** Live does not lock a set it has open, and writes its own copy back
   on the next save, undoing the relink.
 
+## Read a Live set
+
+`LiveSet` reads what is inside a set (`.als`): its tempo and time signature, locators, tracks and the
+clips in them.
+
+```csharp
+using AbleKit.Sets;
+
+var set = LiveSet.Read(@"C:\Music\Ableton\Projects\Song Project\Song.als");
+
+Console.WriteLine($"{set.Creator}: {set.Tempo} BPM, {set.TimeSignature.Numerator}/{set.TimeSignature.Denominator}");
+
+foreach (var locator in set.Locators)
+    Console.WriteLine($"beat {locator.Beat}: {locator.Name}");
+
+foreach (var track in set.Tracks)
+{
+    foreach (var clip in track.AudioClips.Where(c => c.Location == ClipLocation.Arrangement))
+    {
+        // Beat 16 of the clip's warp, as a beat on the arrangement (bar 1 is beat 0).
+        var beat = clip.ArrangementBeat(clipBeat: 16);
+        Console.WriteLine($"{track.Name}: {clip.Name} plays its beat 16 at {beat}, from {clip.SamplePath}");
+    }
+}
+```
+
+It reads **part of the format, on purpose**, and will not grow to all of it:
+
+- **What it reads:** the program and file version that wrote the set; the opening tempo and time
+  signature and their changes along the arrangement; locators; audio, MIDI, group and return tracks
+  with their name, color, group, on/off and delay; audio clips (arrangement and session) with their
+  loop, start offset, gain, pitch, sample path and warp, as `Warp` and `WarpMarker` of the analysis
+  file; MIDI clips by name and position.
+- **What it leaves out:** devices, notes, scenes, automation other than the main track's tempo and
+  time signature, and clips in take lanes.
+- **Ids are kept**: the track, clip, warp marker and locator ids Live writes, so a change to the file
+  can find what it targets. A clip id is unique within its track.
+- **It reads; it does not save.** A set is Live's own file and this model is a view of part of it:
+  nothing here writes a set, and a set written by serializing the model would lose what the model
+  leaves out.
+- **Units:** arrangement positions are beats from the start of the arrangement, with bar 1 at beat 0.
+  `ArrangementBeat` and `ClipBeat` convert between a beat in a clip and one on the arrangement:
+  clip start, plus the clip beat, less the loop start and the start offset. That is right for the
+  first pass through a looped clip, and `null` for a session clip. Numbers in the file are read with
+  the invariant culture.
+- **Sets Live has open** are read as saved; the file is opened shared and only read.
+- An unknown Live version is read all the same. A set that is not gzip XML, or lacks an element the
+  reader needs, throws `InvalidDataException` saying which; `TryRead` and `TryParse` return false
+  for a missing file or unrecognized bytes.
+
 ## Compared with other projects
 
 | | AbleKit | [AbleSharp](https://github.com/theokyr/AbleSharp) | [LiveTagger](https://github.com/17cupsofcoffee/LiveTagger) | [AbletonParsing](https://github.com/DBraun/AbletonParsing) | [ableton-asd-parser](https://github.com/Verbalize-public/ableton-asd-parser) |
 |---|---|---|---|---|---|
 | Language | C# library | C# library | Rust command line | Python | Python |
-| Live sets (`.als`) | finds and relinks samples | reads, writes | | | |
+| Live sets (`.als`) | reads tracks, clips and warps (part of the format), finds and relinks samples | reads, writes | | | |
 | Live 12 `.asd` | reads, writes | | | Live 9 and 10 | reads |
 | Every clip and warp setting | reads, writes | | | | |
 | XMP tags | reads, writes | | reads, writes | | |
@@ -279,7 +332,7 @@ environment variables point at one:
 | variable | holds |
 |---|---|
 | `ABLEKIT_SAMPLE_FOLDERS` | folders Live has analyzed and tagged, separated by `;` |
-| `ABLEKIT_PROJECTS_FOLDER` | a folder of Live sets; they are only read, and relinked as copies |
+| `ABLEKIT_PROJECTS_FOLDER` | a folder of Live sets; they are only opened to read, and relinked as copies |
 
 ## Maintenance
 
