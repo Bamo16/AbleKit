@@ -1,5 +1,6 @@
 * text=auto eol=lf
 
+*.als binary
 *.asd binary
 *.wav binary
 *.flac binary

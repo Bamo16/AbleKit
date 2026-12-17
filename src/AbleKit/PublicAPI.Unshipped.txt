@@ -198,37 +198,6 @@ AbleKit.Analysis.WarpMode.RePitch = 3 -> AbleKit.Analysis.WarpMode
 AbleKit.Analysis.WarpMode.Rex = 5 -> AbleKit.Analysis.WarpMode
 AbleKit.Analysis.WarpMode.Texture = 2 -> AbleKit.Analysis.WarpMode
 AbleKit.Analysis.WarpMode.Tones = 1 -> AbleKit.Analysis.WarpMode
-AbleKit.Sets.LiveSets
-AbleKit.Sets.LiveSets.LiveSets(string! projectsRoot, System.TimeProvider? time = null) -> void
-AbleKit.Sets.LiveSets.Relink(System.Collections.Generic.IReadOnlyList<AbleKit.Sets.SampleMove!>! moves, string! backupLabel) -> AbleKit.Sets.SetRelinkResult!
-AbleKit.Sets.LiveSets.Using(System.Collections.Generic.IReadOnlyCollection<string!>! samples) -> System.Collections.Generic.IReadOnlyList<string!>!
-AbleKit.Sets.SampleMove
-AbleKit.Sets.SampleMove.<Clone>$() -> AbleKit.Sets.SampleMove!
-AbleKit.Sets.SampleMove.Deconstruct(out string! From, out string! To) -> void
-AbleKit.Sets.SampleMove.Equals(AbleKit.Sets.SampleMove? other) -> bool
-AbleKit.Sets.SampleMove.From.get -> string!
-AbleKit.Sets.SampleMove.From.init -> void
-AbleKit.Sets.SampleMove.SampleMove(string! From, string! To) -> void
-AbleKit.Sets.SampleMove.To.get -> string!
-AbleKit.Sets.SampleMove.To.init -> void
-AbleKit.Sets.SetRelinkFailure
-AbleKit.Sets.SetRelinkFailure.<Clone>$() -> AbleKit.Sets.SetRelinkFailure!
-AbleKit.Sets.SetRelinkFailure.Deconstruct(out string! Set, out string! Error) -> void
-AbleKit.Sets.SetRelinkFailure.Equals(AbleKit.Sets.SetRelinkFailure? other) -> bool
-AbleKit.Sets.SetRelinkFailure.Error.get -> string!
-AbleKit.Sets.SetRelinkFailure.Error.init -> void
-AbleKit.Sets.SetRelinkFailure.Set.get -> string!
-AbleKit.Sets.SetRelinkFailure.Set.init -> void
-AbleKit.Sets.SetRelinkFailure.SetRelinkFailure(string! Set, string! Error) -> void
-AbleKit.Sets.SetRelinkResult
-AbleKit.Sets.SetRelinkResult.<Clone>$() -> AbleKit.Sets.SetRelinkResult!
-AbleKit.Sets.SetRelinkResult.Deconstruct(out System.Collections.Generic.IReadOnlyList<string!>! Relinked, out System.Collections.Generic.IReadOnlyList<AbleKit.Sets.SetRelinkFailure!>! Failed) -> void
-AbleKit.Sets.SetRelinkResult.Equals(AbleKit.Sets.SetRelinkResult? other) -> bool
-AbleKit.Sets.SetRelinkResult.Failed.get -> System.Collections.Generic.IReadOnlyList<AbleKit.Sets.SetRelinkFailure!>!
-AbleKit.Sets.SetRelinkResult.Failed.init -> void
-AbleKit.Sets.SetRelinkResult.Relinked.get -> System.Collections.Generic.IReadOnlyList<string!>!
-AbleKit.Sets.SetRelinkResult.Relinked.init -> void
-AbleKit.Sets.SetRelinkResult.SetRelinkResult(System.Collections.Generic.IReadOnlyList<string!>! Relinked, System.Collections.Generic.IReadOnlyList<AbleKit.Sets.SetRelinkFailure!>! Failed) -> void
 AbleKit.Tags.FileIndexReader
 AbleKit.Tags.FileIndexReader.FileIndexReader(string! indexFolder) -> void
 AbleKit.Tags.FileIndexReader.Read(string! folder) -> AbleKit.Tags.FolderInfo!
@@ -385,3 +354,212 @@ static readonly AbleKit.Tags.KeyTags.Tonics -> System.Collections.Generic.IReadO
 ~override AbleKit.Analysis.UserOnset.ToString() -> string
 ~override AbleKit.Analysis.WarpMarker.Equals(object obj) -> bool
 ~override AbleKit.Analysis.WarpMarker.ToString() -> string
+AbleKit.Sets.ClipLocation
+AbleKit.Sets.ClipLocation.Arrangement = 0 -> AbleKit.Sets.ClipLocation
+AbleKit.Sets.ClipLocation.Session = 1 -> AbleKit.Sets.ClipLocation
+AbleKit.Sets.DelayUnit
+AbleKit.Sets.DelayUnit.Milliseconds = 0 -> AbleKit.Sets.DelayUnit
+AbleKit.Sets.DelayUnit.Samples = 1 -> AbleKit.Sets.DelayUnit
+AbleKit.Sets.LiveSet
+AbleKit.Sets.LiveSet.<Clone>$() -> AbleKit.Sets.LiveSet!
+AbleKit.Sets.LiveSet.Creator.get -> string!
+AbleKit.Sets.LiveSet.Creator.init -> void
+AbleKit.Sets.LiveSet.Equals(AbleKit.Sets.LiveSet? other) -> bool
+AbleKit.Sets.LiveSet.LiveSet() -> void
+AbleKit.Sets.LiveSet.Locators.get -> System.Collections.Generic.IReadOnlyList<AbleKit.Sets.SetLocator!>!
+AbleKit.Sets.LiveSet.Locators.init -> void
+AbleKit.Sets.LiveSet.MinorVersion.get -> string!
+AbleKit.Sets.LiveSet.MinorVersion.init -> void
+AbleKit.Sets.LiveSet.Tempo.get -> double
+AbleKit.Sets.LiveSet.Tempo.init -> void
+AbleKit.Sets.LiveSet.TempoChanges.get -> System.Collections.Generic.IReadOnlyList<AbleKit.Sets.TempoChange>!
+AbleKit.Sets.LiveSet.TempoChanges.init -> void
+AbleKit.Sets.LiveSet.TimeSignature.get -> AbleKit.Analysis.TimeSignature
+AbleKit.Sets.LiveSet.TimeSignature.init -> void
+AbleKit.Sets.LiveSet.TimeSignatureChanges.get -> System.Collections.Generic.IReadOnlyList<AbleKit.Analysis.TimeSignature>!
+AbleKit.Sets.LiveSet.TimeSignatureChanges.init -> void
+AbleKit.Sets.LiveSet.Tracks.get -> System.Collections.Generic.IReadOnlyList<AbleKit.Sets.SetTrack!>!
+AbleKit.Sets.LiveSet.Tracks.init -> void
+AbleKit.Sets.LiveSets
+AbleKit.Sets.LiveSets.LiveSets(string! projectsRoot, System.TimeProvider? time = null) -> void
+AbleKit.Sets.LiveSets.Relink(System.Collections.Generic.IReadOnlyList<AbleKit.Sets.SampleMove!>! moves, string! backupLabel) -> AbleKit.Sets.SetRelinkResult!
+AbleKit.Sets.LiveSets.Using(System.Collections.Generic.IReadOnlyCollection<string!>! samples) -> System.Collections.Generic.IReadOnlyList<string!>!
+AbleKit.Sets.SampleMove
+AbleKit.Sets.SampleMove.<Clone>$() -> AbleKit.Sets.SampleMove!
+AbleKit.Sets.SampleMove.Deconstruct(out string! From, out string! To) -> void
+AbleKit.Sets.SampleMove.Equals(AbleKit.Sets.SampleMove? other) -> bool
+AbleKit.Sets.SampleMove.From.get -> string!
+AbleKit.Sets.SampleMove.From.init -> void
+AbleKit.Sets.SampleMove.SampleMove(string! From, string! To) -> void
+AbleKit.Sets.SampleMove.To.get -> string!
+AbleKit.Sets.SampleMove.To.init -> void
+AbleKit.Sets.SetAudioClip
+AbleKit.Sets.SetAudioClip.<Clone>$() -> AbleKit.Sets.SetAudioClip!
+AbleKit.Sets.SetAudioClip.ArrangementBeat(double clipBeat) -> double?
+AbleKit.Sets.SetAudioClip.ClipBeat(double arrangementBeat) -> double?
+AbleKit.Sets.SetAudioClip.Color.get -> int
+AbleKit.Sets.SetAudioClip.Color.init -> void
+AbleKit.Sets.SetAudioClip.End.get -> double
+AbleKit.Sets.SetAudioClip.End.init -> void
+AbleKit.Sets.SetAudioClip.Equals(AbleKit.Sets.SetAudioClip? other) -> bool
+AbleKit.Sets.SetAudioClip.Gain.get -> double
+AbleKit.Sets.SetAudioClip.Gain.init -> void
+AbleKit.Sets.SetAudioClip.GainDecibels.get -> double
+AbleKit.Sets.SetAudioClip.Id.get -> int
+AbleKit.Sets.SetAudioClip.Id.init -> void
+AbleKit.Sets.SetAudioClip.IsDisabled.get -> bool
+AbleKit.Sets.SetAudioClip.IsDisabled.init -> void
+AbleKit.Sets.SetAudioClip.IsLooped.get -> bool
+AbleKit.Sets.SetAudioClip.IsLooped.init -> void
+AbleKit.Sets.SetAudioClip.Location.get -> AbleKit.Sets.ClipLocation
+AbleKit.Sets.SetAudioClip.Location.init -> void
+AbleKit.Sets.SetAudioClip.LoopEnd.get -> double
+AbleKit.Sets.SetAudioClip.LoopEnd.init -> void
+AbleKit.Sets.SetAudioClip.LoopStart.get -> double
+AbleKit.Sets.SetAudioClip.LoopStart.init -> void
+AbleKit.Sets.SetAudioClip.Name.get -> string!
+AbleKit.Sets.SetAudioClip.Name.init -> void
+AbleKit.Sets.SetAudioClip.PitchCoarse.get -> int
+AbleKit.Sets.SetAudioClip.PitchCoarse.init -> void
+AbleKit.Sets.SetAudioClip.PitchFine.get -> double
+AbleKit.Sets.SetAudioClip.PitchFine.init -> void
+AbleKit.Sets.SetAudioClip.SamplePath.get -> string!
+AbleKit.Sets.SetAudioClip.SamplePath.init -> void
+AbleKit.Sets.SetAudioClip.SetAudioClip() -> void
+AbleKit.Sets.SetAudioClip.SlotIndex.get -> int?
+AbleKit.Sets.SetAudioClip.SlotIndex.init -> void
+AbleKit.Sets.SetAudioClip.Start.get -> double
+AbleKit.Sets.SetAudioClip.Start.init -> void
+AbleKit.Sets.SetAudioClip.StartOffset.get -> double
+AbleKit.Sets.SetAudioClip.StartOffset.init -> void
+AbleKit.Sets.SetAudioClip.Warp.get -> AbleKit.Analysis.Warp!
+AbleKit.Sets.SetAudioClip.Warp.init -> void
+AbleKit.Sets.SetLocator
+AbleKit.Sets.SetLocator.<Clone>$() -> AbleKit.Sets.SetLocator!
+AbleKit.Sets.SetLocator.Beat.get -> double
+AbleKit.Sets.SetLocator.Beat.init -> void
+AbleKit.Sets.SetLocator.Deconstruct(out int Id, out double Beat, out string! Name) -> void
+AbleKit.Sets.SetLocator.Equals(AbleKit.Sets.SetLocator? other) -> bool
+AbleKit.Sets.SetLocator.Id.get -> int
+AbleKit.Sets.SetLocator.Id.init -> void
+AbleKit.Sets.SetLocator.Name.get -> string!
+AbleKit.Sets.SetLocator.Name.init -> void
+AbleKit.Sets.SetLocator.SetLocator(int Id, double Beat, string! Name) -> void
+AbleKit.Sets.SetMidiClip
+AbleKit.Sets.SetMidiClip.<Clone>$() -> AbleKit.Sets.SetMidiClip!
+AbleKit.Sets.SetMidiClip.End.get -> double
+AbleKit.Sets.SetMidiClip.End.init -> void
+AbleKit.Sets.SetMidiClip.Equals(AbleKit.Sets.SetMidiClip? other) -> bool
+AbleKit.Sets.SetMidiClip.Id.get -> int
+AbleKit.Sets.SetMidiClip.Id.init -> void
+AbleKit.Sets.SetMidiClip.Location.get -> AbleKit.Sets.ClipLocation
+AbleKit.Sets.SetMidiClip.Location.init -> void
+AbleKit.Sets.SetMidiClip.Name.get -> string!
+AbleKit.Sets.SetMidiClip.Name.init -> void
+AbleKit.Sets.SetMidiClip.SetMidiClip() -> void
+AbleKit.Sets.SetMidiClip.SlotIndex.get -> int?
+AbleKit.Sets.SetMidiClip.SlotIndex.init -> void
+AbleKit.Sets.SetMidiClip.Start.get -> double
+AbleKit.Sets.SetMidiClip.Start.init -> void
+AbleKit.Sets.SetRelinkFailure
+AbleKit.Sets.SetRelinkFailure.<Clone>$() -> AbleKit.Sets.SetRelinkFailure!
+AbleKit.Sets.SetRelinkFailure.Deconstruct(out string! Set, out string! Error) -> void
+AbleKit.Sets.SetRelinkFailure.Equals(AbleKit.Sets.SetRelinkFailure? other) -> bool
+AbleKit.Sets.SetRelinkFailure.Error.get -> string!
+AbleKit.Sets.SetRelinkFailure.Error.init -> void
+AbleKit.Sets.SetRelinkFailure.Set.get -> string!
+AbleKit.Sets.SetRelinkFailure.Set.init -> void
+AbleKit.Sets.SetRelinkFailure.SetRelinkFailure(string! Set, string! Error) -> void
+AbleKit.Sets.SetRelinkResult
+AbleKit.Sets.SetRelinkResult.<Clone>$() -> AbleKit.Sets.SetRelinkResult!
+AbleKit.Sets.SetRelinkResult.Deconstruct(out System.Collections.Generic.IReadOnlyList<string!>! Relinked, out System.Collections.Generic.IReadOnlyList<AbleKit.Sets.SetRelinkFailure!>! Failed) -> void
+AbleKit.Sets.SetRelinkResult.Equals(AbleKit.Sets.SetRelinkResult? other) -> bool
+AbleKit.Sets.SetRelinkResult.Failed.get -> System.Collections.Generic.IReadOnlyList<AbleKit.Sets.SetRelinkFailure!>!
+AbleKit.Sets.SetRelinkResult.Failed.init -> void
+AbleKit.Sets.SetRelinkResult.Relinked.get -> System.Collections.Generic.IReadOnlyList<string!>!
+AbleKit.Sets.SetRelinkResult.Relinked.init -> void
+AbleKit.Sets.SetRelinkResult.SetRelinkResult(System.Collections.Generic.IReadOnlyList<string!>! Relinked, System.Collections.Generic.IReadOnlyList<AbleKit.Sets.SetRelinkFailure!>! Failed) -> void
+AbleKit.Sets.SetTrack
+AbleKit.Sets.SetTrack.<Clone>$() -> AbleKit.Sets.SetTrack!
+AbleKit.Sets.SetTrack.AudioClips.get -> System.Collections.Generic.IReadOnlyList<AbleKit.Sets.SetAudioClip!>!
+AbleKit.Sets.SetTrack.AudioClips.init -> void
+AbleKit.Sets.SetTrack.Color.get -> int
+AbleKit.Sets.SetTrack.Color.init -> void
+AbleKit.Sets.SetTrack.Delay.get -> AbleKit.Sets.TrackDelay
+AbleKit.Sets.SetTrack.Delay.init -> void
+AbleKit.Sets.SetTrack.Equals(AbleKit.Sets.SetTrack? other) -> bool
+AbleKit.Sets.SetTrack.GroupId.get -> int?
+AbleKit.Sets.SetTrack.GroupId.init -> void
+AbleKit.Sets.SetTrack.Id.get -> int
+AbleKit.Sets.SetTrack.Id.init -> void
+AbleKit.Sets.SetTrack.IsOn.get -> bool
+AbleKit.Sets.SetTrack.IsOn.init -> void
+AbleKit.Sets.SetTrack.Kind.get -> AbleKit.Sets.TrackKind
+AbleKit.Sets.SetTrack.Kind.init -> void
+AbleKit.Sets.SetTrack.MidiClips.get -> System.Collections.Generic.IReadOnlyList<AbleKit.Sets.SetMidiClip!>!
+AbleKit.Sets.SetTrack.MidiClips.init -> void
+AbleKit.Sets.SetTrack.Name.get -> string!
+AbleKit.Sets.SetTrack.Name.init -> void
+AbleKit.Sets.SetTrack.SetTrack() -> void
+AbleKit.Sets.TempoChange
+AbleKit.Sets.TempoChange.Beat.get -> double
+AbleKit.Sets.TempoChange.Beat.init -> void
+AbleKit.Sets.TempoChange.Bpm.get -> double
+AbleKit.Sets.TempoChange.Bpm.init -> void
+AbleKit.Sets.TempoChange.Deconstruct(out double Beat, out double Bpm) -> void
+AbleKit.Sets.TempoChange.Equals(AbleKit.Sets.TempoChange other) -> bool
+AbleKit.Sets.TempoChange.TempoChange() -> void
+AbleKit.Sets.TempoChange.TempoChange(double Beat, double Bpm) -> void
+AbleKit.Sets.TrackDelay
+AbleKit.Sets.TrackDelay.Deconstruct(out double Value, out AbleKit.Sets.DelayUnit Unit) -> void
+AbleKit.Sets.TrackDelay.Equals(AbleKit.Sets.TrackDelay other) -> bool
+AbleKit.Sets.TrackDelay.TrackDelay() -> void
+AbleKit.Sets.TrackDelay.TrackDelay(double Value, AbleKit.Sets.DelayUnit Unit) -> void
+AbleKit.Sets.TrackDelay.Unit.get -> AbleKit.Sets.DelayUnit
+AbleKit.Sets.TrackDelay.Unit.init -> void
+AbleKit.Sets.TrackDelay.Value.get -> double
+AbleKit.Sets.TrackDelay.Value.init -> void
+AbleKit.Sets.TrackKind
+AbleKit.Sets.TrackKind.Audio = 0 -> AbleKit.Sets.TrackKind
+AbleKit.Sets.TrackKind.Group = 2 -> AbleKit.Sets.TrackKind
+AbleKit.Sets.TrackKind.Midi = 1 -> AbleKit.Sets.TrackKind
+AbleKit.Sets.TrackKind.Return = 3 -> AbleKit.Sets.TrackKind
+override AbleKit.Sets.LiveSet.Equals(object? obj) -> bool
+override AbleKit.Sets.LiveSet.GetHashCode() -> int
+override AbleKit.Sets.LiveSet.ToString() -> string!
+override AbleKit.Sets.SetAudioClip.Equals(object? obj) -> bool
+override AbleKit.Sets.SetAudioClip.GetHashCode() -> int
+override AbleKit.Sets.SetAudioClip.ToString() -> string!
+override AbleKit.Sets.SetLocator.Equals(object? obj) -> bool
+override AbleKit.Sets.SetLocator.GetHashCode() -> int
+override AbleKit.Sets.SetLocator.ToString() -> string!
+override AbleKit.Sets.SetMidiClip.Equals(object? obj) -> bool
+override AbleKit.Sets.SetMidiClip.GetHashCode() -> int
+override AbleKit.Sets.SetMidiClip.ToString() -> string!
+override AbleKit.Sets.SetTrack.Equals(object? obj) -> bool
+override AbleKit.Sets.SetTrack.GetHashCode() -> int
+override AbleKit.Sets.SetTrack.ToString() -> string!
+override AbleKit.Sets.TempoChange.GetHashCode() -> int
+override AbleKit.Sets.TrackDelay.GetHashCode() -> int
+static AbleKit.Sets.LiveSet.Parse(System.ReadOnlySpan<byte> als) -> AbleKit.Sets.LiveSet!
+static AbleKit.Sets.LiveSet.Read(string! path) -> AbleKit.Sets.LiveSet!
+static AbleKit.Sets.LiveSet.TryParse(System.ReadOnlySpan<byte> als, out AbleKit.Sets.LiveSet? set) -> bool
+static AbleKit.Sets.LiveSet.TryRead(string! path, out AbleKit.Sets.LiveSet? set) -> bool
+static AbleKit.Sets.LiveSet.operator !=(AbleKit.Sets.LiveSet? left, AbleKit.Sets.LiveSet? right) -> bool
+static AbleKit.Sets.LiveSet.operator ==(AbleKit.Sets.LiveSet? left, AbleKit.Sets.LiveSet? right) -> bool
+static AbleKit.Sets.SetAudioClip.operator !=(AbleKit.Sets.SetAudioClip? left, AbleKit.Sets.SetAudioClip? right) -> bool
+static AbleKit.Sets.SetAudioClip.operator ==(AbleKit.Sets.SetAudioClip? left, AbleKit.Sets.SetAudioClip? right) -> bool
+static AbleKit.Sets.SetLocator.operator !=(AbleKit.Sets.SetLocator? left, AbleKit.Sets.SetLocator? right) -> bool
+static AbleKit.Sets.SetLocator.operator ==(AbleKit.Sets.SetLocator? left, AbleKit.Sets.SetLocator? right) -> bool
+static AbleKit.Sets.SetMidiClip.operator !=(AbleKit.Sets.SetMidiClip? left, AbleKit.Sets.SetMidiClip? right) -> bool
+static AbleKit.Sets.SetMidiClip.operator ==(AbleKit.Sets.SetMidiClip? left, AbleKit.Sets.SetMidiClip? right) -> bool
+static AbleKit.Sets.SetTrack.operator !=(AbleKit.Sets.SetTrack? left, AbleKit.Sets.SetTrack? right) -> bool
+static AbleKit.Sets.SetTrack.operator ==(AbleKit.Sets.SetTrack? left, AbleKit.Sets.SetTrack? right) -> bool
+static AbleKit.Sets.TempoChange.operator !=(AbleKit.Sets.TempoChange left, AbleKit.Sets.TempoChange right) -> bool
+static AbleKit.Sets.TempoChange.operator ==(AbleKit.Sets.TempoChange left, AbleKit.Sets.TempoChange right) -> bool
+static AbleKit.Sets.TrackDelay.operator !=(AbleKit.Sets.TrackDelay left, AbleKit.Sets.TrackDelay right) -> bool
+static AbleKit.Sets.TrackDelay.operator ==(AbleKit.Sets.TrackDelay left, AbleKit.Sets.TrackDelay right) -> bool
+~override AbleKit.Sets.TempoChange.Equals(object obj) -> bool
+~override AbleKit.Sets.TempoChange.ToString() -> string
+~override AbleKit.Sets.TrackDelay.Equals(object obj) -> bool
+~override AbleKit.Sets.TrackDelay.ToString() -> string
