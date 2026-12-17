@@ -153,11 +153,7 @@ public sealed partial class LiveSets(string projectsRoot, TimeProvider? time = n
     {
         try
         {
-            using var file = File.OpenRead(set);
-            using var gzip = new GZipStream(file, CompressionMode.Decompress);
-            using var reader = new StreamReader(gzip);
-
-            return reader.ReadToEnd();
+            return SetFile.ReadText(set);
         }
         catch (Exception ex)
             when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
