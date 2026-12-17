@@ -1,0 +1,329 @@
+using System.Globalization;
+using System.Text;
+
+namespace AbleKit.Sets;
+
+/// <summary>
+/// Changes a Live set by editing its text, not by writing a model out: each edit replaces only the
+/// characters it targets, and every other character of the decompressed XML stays as Live wrote it.
+/// Open a set with <see cref="Open"/> or <see cref="Parse"/>, make edits by the ids <see cref="LiveSet"/>
+/// exposes, then take the result with <see cref="ToBytes"/> or <see cref="Save"/>.
+/// </summary>
+/// <remarks>
+/// <para>
+/// An edit that cannot be made throws before it changes anything: an unknown id
+/// (<see cref="KeyNotFoundException"/>), a value Live could not hold (<see cref="ArgumentException"/>),
+/// or an operation this editor leaves out (<see cref="InvalidOperationException"/>), such as moving
+/// or deleting a group track or a track inside a group.
+/// </para>
+/// <para>
+/// The edits cover a clip's warp, position, loop, gain, pitch, name, color and sample; a track's
+/// delay, switch, name and color, and moving, deleting and duplicating it; locators; and the opening
+/// tempo. Nothing else can be changed. A new value is checked against what Live writes, but that Live
+/// opens the result is not proved: keep the backup <see cref="Save"/> makes.
+/// </para>
+/// <para>
+/// <strong>Close the set in Live before saving.</strong> Live does not lock a set it has open and
+/// overwrites it on its next save, undoing the edits.
+/// </para>
+/// </remarks>
+public sealed partial class LiveSetEditor
+{
+    private readonly string? _path;
+    private readonly TimeProvider _time;
+
+    private byte[] _onDisk;
+    private string _saved;
+    private SetXml _xml;
+    private LiveSet? _read;
+
+    private LiveSetEditor(string? path, byte[] file, TimeProvider? time)
+    {
+        _path = path;
+        _onDisk = file;
+        _time = time ?? TimeProvider.System;
+        _saved = Decode(file);
+        _xml = new SetXml(_saved);
+        _read = LiveSetParser.ParseText(_saved);
+    }
+
+    /// <summary>The set's path when it was opened from one; null when it came from bytes.</summary>
+    public string? Path => _path;
+
+    /// <summary>Whether the text now differs from what was opened or last saved.</summary>
+    public bool IsChanged => !string.Equals(_xml.Text, _saved, StringComparison.Ordinal);
+
+    /// <summary>The set as the edited text now reads, to check an edit took.</summary>
+    /// <exception cref="InvalidDataException">The edited text is no longer a set this library reads.</exception>
+    public LiveSet Set => _read ??= LiveSetParser.ParseText(_xml.Text);
+
+    /// <summary>The edited set's decompressed XML.</summary>
+    public string ToXml() => _xml.Text;
+
+    /// <summary>
+    /// Opens the set at <paramref name="path"/> to edit, shared so a set open in Live opens too.
+    /// </summary>
+    /// <param name="path">The set's path.</param>
+    /// <param name="time">The clock that stamps backups; the system clock when null.</param>
+    /// <exception cref="FileNotFoundException">There is no file at <paramref name="path"/>.</exception>
+    /// <exception cref="DirectoryNotFoundException">There is no folder at <paramref name="path"/>.</exception>
+    /// <exception cref="IOException">The file is locked by another program. Trying again may help.</exception>
+    /// <exception cref="UnauthorizedAccessException">Reading the file is not permitted.</exception>
+    /// <exception cref="InvalidDataException">The file is not a set this library reads.</exception>
+    public static LiveSetEditor Open(string path, TimeProvider? time = null) =>
+        new(path, ReadShared(path), time);
+
+    /// <summary>Opens a set already in memory to edit; it cannot be saved, only taken with <see cref="ToBytes"/>.</summary>
+    /// <exception cref="InvalidDataException">The bytes are not a set this library reads.</exception>
+    public static LiveSetEditor Parse(ReadOnlySpan<byte> als) => new(null, als.ToArray(), null);
+
+    /// <summary>
+    /// The edited set as a gzip file. With no edit made it is the bytes the set was opened from, the
+    /// compression as Live wrote it.
+    /// </summary>
+    public byte[] ToBytes() => IsChanged ? SetFile.Compress(_xml.Text) : _onDisk;
+
+    /// <summary>
+    /// Saves the edits to the set: copies it into its project's <c>Backup</c> folder first, named as
+    /// <see cref="LiveSets.Relink"/> names its backups (<c>Song [label 2026-10-01 093000].als</c>),
+    /// then writes beside the set and swaps it in, so a failure leaves the set as it was. The edited
+    /// set must read back, and the file must be as it was when opened or last saved; nothing is written
+    /// otherwise. Close the set in Live first.
+    /// </summary>
+    /// <param name="backupLabel">Who is saving, put in the backup's name.</param>
+    /// <returns>False when nothing was changed, and so nothing written.</returns>
+    /// <exception cref="InvalidOperationException">The editor was opened from bytes.</exception>
+    /// <exception cref="ArgumentException"><paramref name="backupLabel"/> is empty or cannot be in a file name.</exception>
+    /// <exception cref="InvalidDataException">The edited text no longer reads as a set. Nothing is written.</exception>
+    /// <exception cref="IOException">
+    /// The file changed since it was opened, or cannot be written. Nothing is written in the first case.
+    /// </exception>
+    public bool Save(string backupLabel)
+    {
+        if (_path is null)
+            throw new InvalidOperationException(
+                "A set opened from bytes has no file to save to; use ToBytes."
+            );
+
+        SetFile.CheckLabel(backupLabel);
+
+        if (!IsChanged)
+            return false;
+
+        _ = Set;
+
+        if (!ReadShared(_path).AsSpan().SequenceEqual(_onDisk))
+            throw new IOException($"'{_path}' changed since it was opened; nothing was saved.");
+
+        var bytes = SetFile.Compress(_xml.Text);
+
+        SetFile.Backup(_path, backupLabel, _time);
+        SetFile.Write(_path, bytes);
+
+        _onDisk = bytes;
+        _saved = _xml.Text;
+
+        return true;
+    }
+
+    /// <summary>
+    /// Sets the opening tempo, in beats per minute from 20 to 999, writing both the main track's
+    /// manual value and the automation's opening event so the two agree. Tempo changes after the
+    /// opening stay as they are.
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="bpm"/> is outside Live's range.</exception>
+    public void SetTempo(double bpm)
+    {
+        if (!(bpm is >= 20 and <= 999))
+            throw new ArgumentOutOfRangeException(nameof(bpm), bpm, "must be from 20 to 999");
+
+        var main = _xml.Need(LiveSetNode(), "MainTrack");
+        var tempo = _xml.Need(main, "DeviceChain/Mixer/Tempo");
+        var raw = SetXml.Number(bpm);
+        List<Splice?> splices = [_xml.SetValue(tempo, "Manual", raw)];
+
+        var target = _xml.Attribute(_xml.Need(tempo, "AutomationTarget"), "Id");
+        var opening = (_xml.Find(main, "AutomationEnvelopes/Envelopes")?.Children ?? [])
+            .Where(e =>
+                e.Name == "AutomationEnvelope"
+                && _xml.Find(e, "EnvelopeTarget/PointeeId") is { } p
+                && _xml.Attribute(p, "Value") == target
+            )
+            .SelectMany(e => _xml.Find(e, "Automation/Events")?.Children ?? [])
+            .Select(e => (Node: e, Time: Real(_xml.Attribute(e, "Time"))))
+            .OrderBy(e => e.Time)
+            .LastOrDefault(e => e.Time <= 0);
+
+        if (opening.Node is { } node && _xml.AttributeSpan(node, "Value") is var (start, end))
+            splices.Add(
+                _xml.Text.AsSpan(start, end - start).SequenceEqual(raw)
+                    ? null
+                    : new Splice(start, end, raw)
+            );
+
+        Commit(splices);
+    }
+
+    /// <summary>Adds a locator at the end of the set's locators, with an id one above the highest in use.</summary>
+    /// <param name="beat">Where it sits, in beats from the start of the arrangement.</param>
+    /// <param name="name">Its name.</param>
+    /// <returns>The new locator's id.</returns>
+    /// <exception cref="ArgumentException"><paramref name="beat"/> is not a finite number, or <paramref name="name"/> holds control characters.</exception>
+    public int AddLocator(double beat, string name)
+    {
+        Finite(beat, nameof(beat));
+
+        var container = _xml.Need(LiveSetNode(), "Locators/Locators");
+        var id =
+            container
+                .Children.Select(l =>
+                    int.Parse(_xml.Attribute(l, "Id") ?? "-1", CultureInfo.InvariantCulture)
+                )
+                .DefaultIfEmpty(-1)
+                .Max() + 1;
+        var eol = _xml.Eol;
+        var outer = _xml.IndentOf(container);
+        var indent =
+            container.Children.Count > 0 ? _xml.IndentOf(container.Children[0]) : outer + "\t";
+
+        var block = new StringBuilder()
+            .Append(indent)
+            .Append($"<Locator Id=\"{id}\">")
+            .Append(eol)
+            .Append(indent)
+            .Append($"\t<LomId Value=\"0\" />")
+            .Append(eol)
+            .Append(indent)
+            .Append($"\t<Time Value=\"{SetXml.Number(beat)}\" />")
+            .Append(eol)
+            .Append(indent)
+            .Append($"\t<Name Value=\"{SetXml.Escape(name)}\" />")
+            .Append(eol)
+            .Append(indent)
+            .Append("\t<Annotation Value=\"\" />")
+            .Append(eol)
+            .Append(indent)
+            .Append("\t<IsSongStart Value=\"false\" />")
+            .Append(eol)
+            .Append(indent)
+            .Append("</Locator>")
+            .Append(eol)
+            .ToString();
+
+        Splice splice;
+
+        if (container.IsEmpty)
+            splice = new(
+                container.Start,
+                container.End,
+                $"<Locators>{eol}{block}{outer}</Locators>"
+            );
+        else if (container.Children.Count > 0)
+        {
+            var at = _xml.Lines(container.Children[^1]).End;
+            splice = new(at, at, block);
+        }
+        else
+            splice = new(container.StartTagEnd, container.EndTagStart, $"{eol}{block}{outer}");
+
+        Commit([splice]);
+
+        return id;
+    }
+
+    /// <summary>Moves or renames a locator; a property left null stays.</summary>
+    /// <exception cref="KeyNotFoundException">There is no locator with this id.</exception>
+    public void EditLocator(int locatorId, double? beat = null, string? name = null)
+    {
+        var locator = Locator(locatorId);
+
+        if (beat is { } b)
+            Finite(b, nameof(beat));
+
+        Commit([
+            beat is { } moved ? _xml.SetValue(locator, "Time", SetXml.Number(moved)) : null,
+            name is not null ? _xml.SetValue(locator, "Name", SetXml.Escape(name)) : null,
+        ]);
+    }
+
+    /// <summary>Removes a locator.</summary>
+    /// <exception cref="KeyNotFoundException">There is no locator with this id.</exception>
+    public void RemoveLocator(int locatorId)
+    {
+        var (start, end) = _xml.Lines(Locator(locatorId));
+
+        Commit([new(start, end, "")]);
+    }
+
+    private XmlNode Locator(int id) =>
+        _xml.Need(LiveSetNode(), "Locators/Locators")
+            .Children.FirstOrDefault(l =>
+                _xml.Attribute(l, "Id") == id.ToString(CultureInfo.InvariantCulture)
+            )
+        ?? throw new KeyNotFoundException($"The set has no locator with id {id}.");
+
+    private XmlNode LiveSetNode() =>
+        _xml.Find(_xml.Root, "LiveSet")
+        ?? throw new InvalidDataException("Not a Live set AbleKit edits: <LiveSet> is missing.");
+
+    private void Commit(IEnumerable<Splice?> splices)
+    {
+        var changes = splices.OfType<Splice>().ToList();
+
+        if (changes.Count is 0)
+            return;
+
+        _xml = new SetXml(SetXml.Apply(_xml.Text, changes));
+        _read = null;
+    }
+
+    private static void Finite(double value, string name)
+    {
+        if (!double.IsFinite(value))
+            throw new ArgumentException("must be a finite number", name);
+    }
+
+    private static double Real(string? text) =>
+        double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var n)
+            ? n
+            : throw new InvalidDataException("Not a Live set AbleKit edits: a number is not one.");
+
+    private static byte[] ReadShared(string path)
+    {
+        using var file = new FileStream(
+            path,
+            FileMode.Open,
+            FileAccess.Read,
+            FileShare.ReadWrite | FileShare.Delete
+        );
+        using var memory = new MemoryStream();
+
+        file.CopyTo(memory);
+
+        return memory.ToArray();
+    }
+
+    /// <summary>The text of a set's gzip bytes, checked to write back as the same bytes so nothing is lost on the way.</summary>
+    private static string Decode(byte[] file)
+    {
+        try
+        {
+            using var gzip = SetFile.Decompress(new MemoryStream(file));
+            using var raw = new MemoryStream();
+
+            gzip.CopyTo(raw);
+
+            var strict = new UTF8Encoding(false, throwOnInvalidBytes: true);
+            var text = strict.GetString(raw.GetBuffer(), 0, (int)raw.Length);
+
+            return strict.GetBytes(text).AsSpan().SequenceEqual(raw.ToArray())
+                ? text
+                : throw new InvalidDataException("the text does not survive being read as UTF-8");
+        }
+        catch (Exception ex)
+            when (ex is InvalidDataException or EndOfStreamException or DecoderFallbackException)
+        {
+            throw new InvalidDataException($"Not a Live set AbleKit edits: {ex.Message}.", ex);
+        }
+    }
+}

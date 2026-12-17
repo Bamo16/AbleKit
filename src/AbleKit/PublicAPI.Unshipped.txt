@@ -354,6 +354,91 @@ static readonly AbleKit.Tags.KeyTags.Tonics -> System.Collections.Generic.IReadO
 ~override AbleKit.Analysis.UserOnset.ToString() -> string
 ~override AbleKit.Analysis.WarpMarker.Equals(object obj) -> bool
 ~override AbleKit.Analysis.WarpMarker.ToString() -> string
+override AbleKit.Sets.LiveSet.Equals(object? obj) -> bool
+override AbleKit.Sets.LiveSet.GetHashCode() -> int
+override AbleKit.Sets.LiveSet.ToString() -> string!
+override AbleKit.Sets.SetAudioClip.Equals(object? obj) -> bool
+override AbleKit.Sets.SetAudioClip.GetHashCode() -> int
+override AbleKit.Sets.SetAudioClip.ToString() -> string!
+override AbleKit.Sets.SetLocator.Equals(object? obj) -> bool
+override AbleKit.Sets.SetLocator.GetHashCode() -> int
+override AbleKit.Sets.SetLocator.ToString() -> string!
+override AbleKit.Sets.SetMidiClip.Equals(object? obj) -> bool
+override AbleKit.Sets.SetMidiClip.GetHashCode() -> int
+override AbleKit.Sets.SetMidiClip.ToString() -> string!
+override AbleKit.Sets.SetTrack.Equals(object? obj) -> bool
+override AbleKit.Sets.SetTrack.GetHashCode() -> int
+override AbleKit.Sets.SetTrack.ToString() -> string!
+override AbleKit.Sets.TempoChange.GetHashCode() -> int
+override AbleKit.Sets.TrackDelay.GetHashCode() -> int
+static AbleKit.Sets.LiveSet.Parse(System.ReadOnlySpan<byte> als) -> AbleKit.Sets.LiveSet!
+static AbleKit.Sets.LiveSet.Read(string! path) -> AbleKit.Sets.LiveSet!
+static AbleKit.Sets.LiveSet.TryParse(System.ReadOnlySpan<byte> als, out AbleKit.Sets.LiveSet? set) -> bool
+static AbleKit.Sets.LiveSet.TryRead(string! path, out AbleKit.Sets.LiveSet? set) -> bool
+static AbleKit.Sets.LiveSet.operator !=(AbleKit.Sets.LiveSet? left, AbleKit.Sets.LiveSet? right) -> bool
+static AbleKit.Sets.LiveSet.operator ==(AbleKit.Sets.LiveSet? left, AbleKit.Sets.LiveSet? right) -> bool
+static AbleKit.Sets.SetAudioClip.operator !=(AbleKit.Sets.SetAudioClip? left, AbleKit.Sets.SetAudioClip? right) -> bool
+static AbleKit.Sets.SetAudioClip.operator ==(AbleKit.Sets.SetAudioClip? left, AbleKit.Sets.SetAudioClip? right) -> bool
+static AbleKit.Sets.SetLocator.operator !=(AbleKit.Sets.SetLocator? left, AbleKit.Sets.SetLocator? right) -> bool
+static AbleKit.Sets.SetLocator.operator ==(AbleKit.Sets.SetLocator? left, AbleKit.Sets.SetLocator? right) -> bool
+static AbleKit.Sets.SetMidiClip.operator !=(AbleKit.Sets.SetMidiClip? left, AbleKit.Sets.SetMidiClip? right) -> bool
+static AbleKit.Sets.SetMidiClip.operator ==(AbleKit.Sets.SetMidiClip? left, AbleKit.Sets.SetMidiClip? right) -> bool
+static AbleKit.Sets.SetTrack.operator !=(AbleKit.Sets.SetTrack? left, AbleKit.Sets.SetTrack? right) -> bool
+static AbleKit.Sets.SetTrack.operator ==(AbleKit.Sets.SetTrack? left, AbleKit.Sets.SetTrack? right) -> bool
+static AbleKit.Sets.TempoChange.operator !=(AbleKit.Sets.TempoChange left, AbleKit.Sets.TempoChange right) -> bool
+static AbleKit.Sets.TempoChange.operator ==(AbleKit.Sets.TempoChange left, AbleKit.Sets.TempoChange right) -> bool
+static AbleKit.Sets.TrackDelay.operator !=(AbleKit.Sets.TrackDelay left, AbleKit.Sets.TrackDelay right) -> bool
+static AbleKit.Sets.TrackDelay.operator ==(AbleKit.Sets.TrackDelay left, AbleKit.Sets.TrackDelay right) -> bool
+~override AbleKit.Sets.TempoChange.Equals(object obj) -> bool
+~override AbleKit.Sets.TempoChange.ToString() -> string
+~override AbleKit.Sets.TrackDelay.Equals(object obj) -> bool
+~override AbleKit.Sets.TrackDelay.ToString() -> string
+override AbleKit.Sets.ClipChanges.Equals(object? obj) -> bool
+override AbleKit.Sets.ClipChanges.GetHashCode() -> int
+override AbleKit.Sets.ClipChanges.ToString() -> string!
+override AbleKit.Sets.TrackChanges.Equals(object? obj) -> bool
+override AbleKit.Sets.TrackChanges.GetHashCode() -> int
+override AbleKit.Sets.TrackChanges.ToString() -> string!
+static AbleKit.Sets.ClipChanges.operator !=(AbleKit.Sets.ClipChanges? left, AbleKit.Sets.ClipChanges? right) -> bool
+static AbleKit.Sets.ClipChanges.operator ==(AbleKit.Sets.ClipChanges? left, AbleKit.Sets.ClipChanges? right) -> bool
+static AbleKit.Sets.LiveSetEditor.Open(string! path, System.TimeProvider? time = null) -> AbleKit.Sets.LiveSetEditor!
+static AbleKit.Sets.LiveSetEditor.Parse(System.ReadOnlySpan<byte> als) -> AbleKit.Sets.LiveSetEditor!
+static AbleKit.Sets.TrackChanges.operator !=(AbleKit.Sets.TrackChanges? left, AbleKit.Sets.TrackChanges? right) -> bool
+static AbleKit.Sets.TrackChanges.operator ==(AbleKit.Sets.TrackChanges? left, AbleKit.Sets.TrackChanges? right) -> bool
+AbleKit.Sets.ClipChanges
+AbleKit.Sets.ClipChanges.<Clone>$() -> AbleKit.Sets.ClipChanges!
+AbleKit.Sets.ClipChanges.ClipChanges() -> void
+AbleKit.Sets.ClipChanges.Color.get -> int?
+AbleKit.Sets.ClipChanges.Color.init -> void
+AbleKit.Sets.ClipChanges.End.get -> double?
+AbleKit.Sets.ClipChanges.End.init -> void
+AbleKit.Sets.ClipChanges.Equals(AbleKit.Sets.ClipChanges? other) -> bool
+AbleKit.Sets.ClipChanges.Gain.get -> double?
+AbleKit.Sets.ClipChanges.Gain.init -> void
+AbleKit.Sets.ClipChanges.IsDisabled.get -> bool?
+AbleKit.Sets.ClipChanges.IsDisabled.init -> void
+AbleKit.Sets.ClipChanges.IsLooped.get -> bool?
+AbleKit.Sets.ClipChanges.IsLooped.init -> void
+AbleKit.Sets.ClipChanges.IsWarped.get -> bool?
+AbleKit.Sets.ClipChanges.IsWarped.init -> void
+AbleKit.Sets.ClipChanges.LoopEnd.get -> double?
+AbleKit.Sets.ClipChanges.LoopEnd.init -> void
+AbleKit.Sets.ClipChanges.LoopStart.get -> double?
+AbleKit.Sets.ClipChanges.LoopStart.init -> void
+AbleKit.Sets.ClipChanges.Markers.get -> System.Collections.Generic.IReadOnlyList<AbleKit.Analysis.WarpMarker>?
+AbleKit.Sets.ClipChanges.Markers.init -> void
+AbleKit.Sets.ClipChanges.Name.get -> string?
+AbleKit.Sets.ClipChanges.Name.init -> void
+AbleKit.Sets.ClipChanges.PitchCoarse.get -> int?
+AbleKit.Sets.ClipChanges.PitchCoarse.init -> void
+AbleKit.Sets.ClipChanges.PitchFine.get -> double?
+AbleKit.Sets.ClipChanges.PitchFine.init -> void
+AbleKit.Sets.ClipChanges.Start.get -> double?
+AbleKit.Sets.ClipChanges.Start.init -> void
+AbleKit.Sets.ClipChanges.StartOffset.get -> double?
+AbleKit.Sets.ClipChanges.StartOffset.init -> void
+AbleKit.Sets.ClipChanges.WarpMode.get -> AbleKit.Analysis.WarpMode?
+AbleKit.Sets.ClipChanges.WarpMode.init -> void
 AbleKit.Sets.ClipLocation
 AbleKit.Sets.ClipLocation.Arrangement = 0 -> AbleKit.Sets.ClipLocation
 AbleKit.Sets.ClipLocation.Session = 1 -> AbleKit.Sets.ClipLocation
@@ -380,6 +465,23 @@ AbleKit.Sets.LiveSet.TimeSignatureChanges.get -> System.Collections.Generic.IRea
 AbleKit.Sets.LiveSet.TimeSignatureChanges.init -> void
 AbleKit.Sets.LiveSet.Tracks.get -> System.Collections.Generic.IReadOnlyList<AbleKit.Sets.SetTrack!>!
 AbleKit.Sets.LiveSet.Tracks.init -> void
+AbleKit.Sets.LiveSetEditor
+AbleKit.Sets.LiveSetEditor.AddLocator(double beat, string! name) -> int
+AbleKit.Sets.LiveSetEditor.DeleteTrack(int trackId) -> void
+AbleKit.Sets.LiveSetEditor.DuplicateTrack(int trackId, bool withClips, string? name = null) -> int
+AbleKit.Sets.LiveSetEditor.EditClip(int trackId, int clipId, AbleKit.Sets.ClipChanges! changes) -> void
+AbleKit.Sets.LiveSetEditor.EditLocator(int locatorId, double? beat = null, string? name = null) -> void
+AbleKit.Sets.LiveSetEditor.EditTrack(int trackId, AbleKit.Sets.TrackChanges! changes) -> void
+AbleKit.Sets.LiveSetEditor.IsChanged.get -> bool
+AbleKit.Sets.LiveSetEditor.MoveTrack(int trackId, int toIndex) -> void
+AbleKit.Sets.LiveSetEditor.Path.get -> string?
+AbleKit.Sets.LiveSetEditor.PointClipAt(int trackId, int clipId, string! audioFile, int sampleRate, long frames) -> void
+AbleKit.Sets.LiveSetEditor.RemoveLocator(int locatorId) -> void
+AbleKit.Sets.LiveSetEditor.Save(string! backupLabel) -> bool
+AbleKit.Sets.LiveSetEditor.Set.get -> AbleKit.Sets.LiveSet!
+AbleKit.Sets.LiveSetEditor.SetTempo(double bpm) -> void
+AbleKit.Sets.LiveSetEditor.ToBytes() -> byte[]!
+AbleKit.Sets.LiveSetEditor.ToXml() -> string!
 AbleKit.Sets.LiveSets
 AbleKit.Sets.LiveSets.LiveSets(string! projectsRoot, System.TimeProvider? time = null) -> void
 AbleKit.Sets.LiveSets.Relink(System.Collections.Generic.IReadOnlyList<AbleKit.Sets.SampleMove!>! moves, string! backupLabel) -> AbleKit.Sets.SetRelinkResult!
@@ -510,6 +612,18 @@ AbleKit.Sets.TempoChange.Deconstruct(out double Beat, out double Bpm) -> void
 AbleKit.Sets.TempoChange.Equals(AbleKit.Sets.TempoChange other) -> bool
 AbleKit.Sets.TempoChange.TempoChange() -> void
 AbleKit.Sets.TempoChange.TempoChange(double Beat, double Bpm) -> void
+AbleKit.Sets.TrackChanges
+AbleKit.Sets.TrackChanges.<Clone>$() -> AbleKit.Sets.TrackChanges!
+AbleKit.Sets.TrackChanges.Color.get -> int?
+AbleKit.Sets.TrackChanges.Color.init -> void
+AbleKit.Sets.TrackChanges.Delay.get -> AbleKit.Sets.TrackDelay?
+AbleKit.Sets.TrackChanges.Delay.init -> void
+AbleKit.Sets.TrackChanges.Equals(AbleKit.Sets.TrackChanges? other) -> bool
+AbleKit.Sets.TrackChanges.IsOn.get -> bool?
+AbleKit.Sets.TrackChanges.IsOn.init -> void
+AbleKit.Sets.TrackChanges.Name.get -> string?
+AbleKit.Sets.TrackChanges.Name.init -> void
+AbleKit.Sets.TrackChanges.TrackChanges() -> void
 AbleKit.Sets.TrackDelay
 AbleKit.Sets.TrackDelay.Deconstruct(out double Value, out AbleKit.Sets.DelayUnit Unit) -> void
 AbleKit.Sets.TrackDelay.Equals(AbleKit.Sets.TrackDelay other) -> bool
@@ -524,42 +638,3 @@ AbleKit.Sets.TrackKind.Audio = 0 -> AbleKit.Sets.TrackKind
 AbleKit.Sets.TrackKind.Group = 2 -> AbleKit.Sets.TrackKind
 AbleKit.Sets.TrackKind.Midi = 1 -> AbleKit.Sets.TrackKind
 AbleKit.Sets.TrackKind.Return = 3 -> AbleKit.Sets.TrackKind
-override AbleKit.Sets.LiveSet.Equals(object? obj) -> bool
-override AbleKit.Sets.LiveSet.GetHashCode() -> int
-override AbleKit.Sets.LiveSet.ToString() -> string!
-override AbleKit.Sets.SetAudioClip.Equals(object? obj) -> bool
-override AbleKit.Sets.SetAudioClip.GetHashCode() -> int
-override AbleKit.Sets.SetAudioClip.ToString() -> string!
-override AbleKit.Sets.SetLocator.Equals(object? obj) -> bool
-override AbleKit.Sets.SetLocator.GetHashCode() -> int
-override AbleKit.Sets.SetLocator.ToString() -> string!
-override AbleKit.Sets.SetMidiClip.Equals(object? obj) -> bool
-override AbleKit.Sets.SetMidiClip.GetHashCode() -> int
-override AbleKit.Sets.SetMidiClip.ToString() -> string!
-override AbleKit.Sets.SetTrack.Equals(object? obj) -> bool
-override AbleKit.Sets.SetTrack.GetHashCode() -> int
-override AbleKit.Sets.SetTrack.ToString() -> string!
-override AbleKit.Sets.TempoChange.GetHashCode() -> int
-override AbleKit.Sets.TrackDelay.GetHashCode() -> int
-static AbleKit.Sets.LiveSet.Parse(System.ReadOnlySpan<byte> als) -> AbleKit.Sets.LiveSet!
-static AbleKit.Sets.LiveSet.Read(string! path) -> AbleKit.Sets.LiveSet!
-static AbleKit.Sets.LiveSet.TryParse(System.ReadOnlySpan<byte> als, out AbleKit.Sets.LiveSet? set) -> bool
-static AbleKit.Sets.LiveSet.TryRead(string! path, out AbleKit.Sets.LiveSet? set) -> bool
-static AbleKit.Sets.LiveSet.operator !=(AbleKit.Sets.LiveSet? left, AbleKit.Sets.LiveSet? right) -> bool
-static AbleKit.Sets.LiveSet.operator ==(AbleKit.Sets.LiveSet? left, AbleKit.Sets.LiveSet? right) -> bool
-static AbleKit.Sets.SetAudioClip.operator !=(AbleKit.Sets.SetAudioClip? left, AbleKit.Sets.SetAudioClip? right) -> bool
-static AbleKit.Sets.SetAudioClip.operator ==(AbleKit.Sets.SetAudioClip? left, AbleKit.Sets.SetAudioClip? right) -> bool
-static AbleKit.Sets.SetLocator.operator !=(AbleKit.Sets.SetLocator? left, AbleKit.Sets.SetLocator? right) -> bool
-static AbleKit.Sets.SetLocator.operator ==(AbleKit.Sets.SetLocator? left, AbleKit.Sets.SetLocator? right) -> bool
-static AbleKit.Sets.SetMidiClip.operator !=(AbleKit.Sets.SetMidiClip? left, AbleKit.Sets.SetMidiClip? right) -> bool
-static AbleKit.Sets.SetMidiClip.operator ==(AbleKit.Sets.SetMidiClip? left, AbleKit.Sets.SetMidiClip? right) -> bool
-static AbleKit.Sets.SetTrack.operator !=(AbleKit.Sets.SetTrack? left, AbleKit.Sets.SetTrack? right) -> bool
-static AbleKit.Sets.SetTrack.operator ==(AbleKit.Sets.SetTrack? left, AbleKit.Sets.SetTrack? right) -> bool
-static AbleKit.Sets.TempoChange.operator !=(AbleKit.Sets.TempoChange left, AbleKit.Sets.TempoChange right) -> bool
-static AbleKit.Sets.TempoChange.operator ==(AbleKit.Sets.TempoChange left, AbleKit.Sets.TempoChange right) -> bool
-static AbleKit.Sets.TrackDelay.operator !=(AbleKit.Sets.TrackDelay left, AbleKit.Sets.TrackDelay right) -> bool
-static AbleKit.Sets.TrackDelay.operator ==(AbleKit.Sets.TrackDelay left, AbleKit.Sets.TrackDelay right) -> bool
-~override AbleKit.Sets.TempoChange.Equals(object obj) -> bool
-~override AbleKit.Sets.TempoChange.ToString() -> string
-~override AbleKit.Sets.TrackDelay.Equals(object obj) -> bool
-~override AbleKit.Sets.TrackDelay.ToString() -> string

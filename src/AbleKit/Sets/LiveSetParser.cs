@@ -35,17 +35,36 @@ internal static class LiveSetParser
 
     /// <summary>Reads the gzip stream <paramref name="set"/>.</summary>
     /// <exception cref="InvalidDataException">It is not a set this library recognizes.</exception>
-    public static LiveSet Parse(Stream set)
+    public static LiveSet Parse(Stream set) =>
+        Load(() =>
+        {
+            using var gzip = SetFile.Decompress(set);
+
+            return Tree(XmlReader.Create(gzip, Settings));
+        });
+
+    /// <summary>Reads a set's XML as text.</summary>
+    /// <exception cref="InvalidDataException">It is not a set this library recognizes.</exception>
+    public static LiveSet ParseText(string xml) =>
+        Load(() => Tree(XmlReader.Create(new StringReader(xml), Settings)));
+
+    private static XElement Tree(XmlReader reader)
+    {
+        using (reader)
+        {
+            reader.MoveToContent();
+
+            return Build(reader);
+        }
+    }
+
+    private static LiveSet Load(Func<XElement> tree)
     {
         XElement root;
 
         try
         {
-            using var gzip = SetFile.Decompress(set);
-            using var xml = XmlReader.Create(gzip, Settings);
-
-            xml.MoveToContent();
-            root = Build(xml);
+            root = tree();
         }
         catch (Exception ex)
             when (ex is XmlException or EndOfStreamException or InvalidDataException)

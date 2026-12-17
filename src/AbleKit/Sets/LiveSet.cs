@@ -10,9 +10,9 @@ namespace AbleKit.Sets;
 /// are left out. Read one with <see cref="Read"/>.
 /// </summary>
 /// <remarks>
-/// This is a view of the file, not the file: a set is saved by Live, not by writing this model out,
-/// and nothing here writes one. Every id Live keeps for a track, clip, warp marker and locator is
-/// kept, so a change to the file can find what it targets.
+/// This is a view of the file, not the file: a set is never saved by writing this model out. Every id
+/// Live keeps for a track, clip, warp marker and locator is kept, so <see cref="LiveSetEditor"/> can
+/// find what an edit targets and change only that text.
 /// </remarks>
 public sealed record LiveSet
 {
