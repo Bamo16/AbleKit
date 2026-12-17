@@ -9,12 +9,13 @@ keeps about the files in your library:
 - **the tags** in Live's own file index, the database behind the browser, and every tag Live
   knows;
 - **the samples your Live sets use**: which sets use a file, and pointing them at it when it moves;
-- **what is inside a Live set**, read only: tempo and time signature, locators, tracks, and audio
-  and MIDI clips with their warps. This part of the format is covered on purpose and no further;
-  [AbleSharp](https://github.com/theokyr/AbleSharp) is another C# library for sets, which also writes them.
+- **what is inside a Live set**: tempo and time signature, locators, tracks, and audio and MIDI clips
+  with their warps, read; and edited by changing only the text an edit targets. This part of the
+  format is covered on purpose and no further;
+  [AbleSharp](https://github.com/theokyr/AbleSharp) is another C# library for sets.
 
-AbleKit is about the files in your library. It reads the parts of a set that those files meet, not
-devices or notes, and it does not save a set.
+AbleKit is about the files in your library. It reads and edits the parts of a set that those files
+meet, not devices or notes, and it never saves a set by writing out a model of it.
 
 > [!CAUTION]
 > **Unofficial.** Not made, endorsed or supported by Ableton. The formats are undocumented and were
@@ -292,9 +293,9 @@ It reads **part of the format, on purpose**, and will not grow to all of it:
   time signature, and clips in take lanes.
 - **Ids are kept**: the track, clip, warp marker and locator ids Live writes, so a change to the file
   can find what it targets. A clip id is unique within its track.
-- **It reads; it does not save.** A set is Live's own file and this model is a view of part of it:
-  nothing here writes a set, and a set written by serializing the model would lose what the model
-  leaves out.
+- **It is a view, not the file.** A set is Live's own file and this model covers part of it:
+  a set written by serializing the model would lose what the model
+  leaves out, so changes go through [`LiveSetEditor`](#edit-a-live-set), which edits the text.
 - **Units:** arrangement positions are beats from the start of the arrangement, with bar 1 at beat 0.
   `ArrangementBeat` and `ClipBeat` convert between a beat in a clip and one on the arrangement:
   clip start, plus the clip beat, less the loop start and the start offset. That is right for the
@@ -305,12 +306,69 @@ It reads **part of the format, on purpose**, and will not grow to all of it:
   reader needs, throws `InvalidDataException` saying which; `TryRead` and `TryParse` return false
   for a missing file or unrecognized bytes.
 
+## Edit a Live set
+
+`LiveSetEditor` changes a set by **editing its text**, not by writing a model out. Each edit replaces
+only the characters it targets, and every other character of the decompressed XML stays as Live wrote
+it; with no edit made, the XML and the file's bytes come back identical. Edits are made by the ids
+`LiveSet` exposes.
+
+```csharp
+using AbleKit.Analysis;
+using AbleKit.Sets;
+
+// Close the set in Live first.
+var editor = LiveSetEditor.Open(@"C:\Music\Ableton\Projects\Song Project\Song.als");
+var track = editor.Set.Tracks[1];
+var clip = track.AudioClips[0];
+
+editor.SetTempo(128);
+editor.EditClip(track.Id, clip.Id, new() { Name = "Verse", Gain = 0.8, Markers = clip.Warp.Markers });
+editor.EditTrack(track.Id, new() { Delay = new(-18, DelayUnit.Milliseconds) });
+editor.AddLocator(64, "Chorus");
+
+var copy = editor.DuplicateTrack(track.Id, withClips: false);
+
+editor.Save(backupLabel: "MyTool"); // copies the set into its Backup folder first
+```
+
+What can be edited, and nothing else:
+
+- **A clip** (`EditClip`): its warp markers (ids kept; a marker without one is numbered above the
+  highest in use, and the hidden last marker is whatever the list ends with, as in `Warp.Markers`),
+  Warp on/off and mode, start and end, loop start and end, start offset, Loop on/off, disabled,
+  gain, transpose and detune, name and color. `PointClipAt` points a clip at another audio file the
+  way Live records a sample: path, the name in the relative path, size, CRC, modified time, length
+  and sample rate.
+- **A track**: delay with its unit, on/off, name (both name elements) and color with `EditTrack`;
+  `MoveTrack`, `DeleteTrack`, and `DuplicateTrack`, with or without its clips, under a new track id
+  and with fresh pointee ids. `NextPointeeId` and `HighlightedTrackIndex` are kept right.
+- **Locators**: `AddLocator`, `EditLocator` (move, rename) and `RemoveLocator`.
+- **The set's opening tempo**: `SetTempo` writes both the main track's manual value and the
+  automation's opening event, so they agree.
+
+Refused before anything changes: an unknown id (`KeyNotFoundException`); a marker list with fewer than
+two markers, negative or repeated ids or markers that go back, an end before a start, numbers Live
+could not hold (`ArgumentException`); and moving, deleting or duplicating a group track, a track
+inside a group, or a return track (`InvalidOperationException`).
+
+`Save` copies the set into its project's `Backup` folder as `Song [MyTool 2026-10-01 093000].als`,
+writes the edited set beside it and swaps it in, so a failure leaves the set as it was. It refuses,
+writing nothing, when the file changed since it was opened, and when the edited text no longer reads
+as a set. **Close the set in Live first:** Live does not lock a set it has open and overwrites it on
+its next save, undoing the edits. `ToBytes` gives the gzip bytes instead, and works on a set opened
+from memory.
+
+**Not proved:** the edits are checked against sets Live wrote, in memory, but that Live opens an edited
+set without complaint is not something a test can show. Keep the backup, and open the result in Live
+before relying on it. Deleting a track leaves any routing that named it as it was.
+
 ## Compared with other projects
 
 | | AbleKit | [AbleSharp](https://github.com/theokyr/AbleSharp) | [LiveTagger](https://github.com/17cupsofcoffee/LiveTagger) | [AbletonParsing](https://github.com/DBraun/AbletonParsing) | [ableton-asd-parser](https://github.com/Verbalize-public/ableton-asd-parser) |
 |---|---|---|---|---|---|
 | Language | C# library | C# library | Rust command line | Python | Python |
-| Live sets (`.als`) | reads tracks, clips and warps (part of the format), finds and relinks samples | reads, writes | | | |
+| Live sets (`.als`) | reads and edits tracks, clips and warps (part of the format), finds and relinks samples | reads, writes | | | |
 | Live 12 `.asd` | reads, writes | | | Live 9 and 10 | reads |
 | Every clip and warp setting | reads, writes | | | | |
 | XMP tags | reads, writes | | reads, writes | | |
@@ -332,7 +390,7 @@ environment variables point at one:
 | variable | holds |
 |---|---|
 | `ABLEKIT_SAMPLE_FOLDERS` | folders Live has analyzed and tagged, separated by `;` |
-| `ABLEKIT_PROJECTS_FOLDER` | a folder of Live sets; they are only opened to read, and relinked as copies |
+| `ABLEKIT_PROJECTS_FOLDER` | a folder of Live sets; they are only opened to read, edited in memory, and relinked as copies |
 
 ## Maintenance
 

@@ -14,9 +14,19 @@ All notable changes to AbleKit are listed here, following
   start offset, gain, pitch, sample path and a `Warp` with its `WarpMarker`s, ids included; MIDI
   clips carry name and position. `SetAudioClip.ArrangementBeat` and `ClipBeat` convert between a beat
   in a clip and an arrangement beat. The ids of tracks, clips, warp markers and locators are kept.
-  This is a partial, read-only view: devices, notes, scenes and the rest of the format are left out,
-  and nothing writes a set from it.
+  This is a partial view: devices, notes, scenes and the rest of the format are left out, and a set is
+  never written from the model.
 - The set is opened shared, so a set open in Live reads too.
+- **`LiveSetEditor`: edit a Live set by changing only the text each edit targets.** Open a set
+  (`Open`, `Parse`), edit by the ids `LiveSet` exposes, then `ToBytes` or `Save`. Every other
+  character of the decompressed XML stays as Live wrote it, and with no edit the XML and bytes come
+  back identical. Edits: a clip's warp markers, warp switch and mode, position, loop, gain, pitch, name,
+  color and sample (`EditClip`, `PointClipAt`); a track's delay, switch, name and color, and moving,
+  deleting and duplicating it (`EditTrack`, `MoveTrack`, `DeleteTrack`, `DuplicateTrack`);
+  locators (`AddLocator`, `EditLocator`, `RemoveLocator`); and the opening tempo (`SetTempo`).
+  Moving, deleting or duplicating a group track, a track in a group or a return track is refused.
+  `Save` backs the set up into its `Backup` folder first, as `LiveSets.Relink` does, and refuses a
+  file that changed since it was opened. That Live opens an edited set is not proved.
 
 ## [0.1.0-preview.5] - 2026-12-14
 
