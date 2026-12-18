@@ -255,7 +255,7 @@ public sealed class LiveSetEditorTests : IDisposable
         File.WriteAllBytes(audio, "123456789"u8.ToArray());
         File.SetLastWriteTimeUtc(audio, new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc));
 
-        var (removed, added, set) = Edit(e => e.PointClipAt(11, 0, audio, 48000, 96000));
+        var (removed, added, set) = Edit(e => e.ReplaceClipSample(11, 0, audio, 48000, 96000));
 
         var full = audio.Replace('\\', '/');
 
@@ -383,7 +383,7 @@ public sealed class LiveSetEditorTests : IDisposable
     [Fact]
     public void A_track_is_deleted_with_its_block()
     {
-        var (removed, added, set) = Edit(e => e.DeleteTrack(13));
+        var (removed, added, set) = Edit(e => e.RemoveTrack(13));
 
         Assert.Contains("<MidiTrack Id=\"13\" SelectedToolPanel=\"3\">", removed);
         Assert.Contains("<MidiClip Id=\"0\" Time=\"4\">", removed);
@@ -396,7 +396,7 @@ public sealed class LiveSetEditorTests : IDisposable
     {
         var editor = Fixture();
         editor.MoveTrack(13, 0);
-        editor.DeleteTrack(13);
+        editor.RemoveTrack(13);
 
         Assert.Contains("<HighlightedTrackIndex Value=\"2\" />", Lines(editor.ToXml()));
         Assert.Equal([10, 11, 12, 14], editor.Set.Tracks.Select(t => t.Id));
@@ -539,6 +539,160 @@ public sealed class LiveSetEditorTests : IDisposable
     }
 
     [Fact]
+    public void The_markers_fades_and_crossfade_of_a_clip_change_one_line_each()
+    {
+        var (removed, added, set) = Edit(e =>
+            e.EditClip(
+                11,
+                0,
+                new()
+                {
+                    OutMarker = 7,
+                    HiddenLoopStart = 1,
+                    HiddenLoopEnd = 5,
+                    FadeInLength = 0.5,
+                    FadeOutLength = 2,
+                    CrossfadeIn = true,
+                }
+            )
+        );
+
+        Assert.Equal(
+            [
+                "<OutMarker Value=\"6\" />",
+                "<HiddenLoopStart Value=\"2\" />",
+                "<HiddenLoopEnd Value=\"6\" />",
+                "<FadeInLength Value=\"0.25\" />",
+                "<FadeOutLength Value=\"1\" />",
+                "<CrossfadeInState Value=\"0\" />",
+            ],
+            removed
+        );
+        Assert.Equal(
+            [
+                "<OutMarker Value=\"7\" />",
+                "<HiddenLoopStart Value=\"1\" />",
+                "<HiddenLoopEnd Value=\"5\" />",
+                "<FadeInLength Value=\"0.5\" />",
+                "<FadeOutLength Value=\"2\" />",
+                "<CrossfadeInState Value=\"1\" />",
+            ],
+            added
+        );
+
+        var clip = set.Tracks[1].AudioClips[0];
+
+        Assert.Equal(
+            (7, 1, 5, 0.5, 2, true),
+            (
+                clip.OutMarker,
+                clip.HiddenLoopStart,
+                clip.HiddenLoopEnd,
+                clip.FadeInLength,
+                clip.FadeOutLength,
+                clip.CrossfadeIn
+            )
+        );
+    }
+
+    [Fact]
+    public void Fades_and_crossfade_read_from_the_set()
+    {
+        var clips = Fixture().Set.Tracks[1].AudioClips;
+
+        Assert.Equal(
+            [(6.0, 2.0, 6.0, 0.25, 1.0, false), (24, 16, 24, 0, 0, true), (4, 0, 4, 0, 0, false)],
+            clips.Select(c =>
+                (
+                    c.OutMarker,
+                    c.HiddenLoopStart,
+                    c.HiddenLoopEnd,
+                    c.FadeInLength,
+                    c.FadeOutLength,
+                    c.CrossfadeIn
+                )
+            )
+        );
+    }
+
+    [Fact]
+    public void A_midi_clips_name_color_position_loop_and_disabled_change_their_own_lines()
+    {
+        var (removed, added, set) = Edit(e =>
+            e.EditMidiClip(
+                13,
+                0,
+                new()
+                {
+                    Name = "Pads & <1>",
+                    Color = 3,
+                    Start = 5,
+                    End = 10,
+                    LoopStart = 1,
+                    LoopEnd = 6,
+                    StartOffset = 0.5,
+                    IsLooped = false,
+                    IsDisabled = true,
+                }
+            )
+        );
+
+        Assert.Equal(
+            [
+                "<MidiClip Id=\"0\" Time=\"4\">",
+                "<CurrentStart Value=\"4\" />",
+                "<CurrentEnd Value=\"8\" />",
+                "<LoopStart Value=\"0\" />",
+                "<LoopEnd Value=\"4\" />",
+                "<StartRelative Value=\"0\" />",
+                "<LoopOn Value=\"true\" />",
+                "<Name Value=\"Chords\" />",
+                "<Color Value=\"7\" />",
+                "<Disabled Value=\"false\" />",
+            ],
+            removed
+        );
+        Assert.Equal(10, added.Count);
+        Assert.Contains("<Name Value=\"Pads &amp; &lt;1>\" />", added);
+
+        Assert.Equal(
+            ("Pads & <1>", 3, 5, 10, 1, 6, 0.5, false, true),
+            (
+                set.Tracks[3].MidiClips[0].Name,
+                set.Tracks[3].MidiClips[0].Color,
+                set.Tracks[3].MidiClips[0].Start,
+                set.Tracks[3].MidiClips[0].End,
+                set.Tracks[3].MidiClips[0].LoopStart,
+                set.Tracks[3].MidiClips[0].LoopEnd,
+                set.Tracks[3].MidiClips[0].StartOffset,
+                set.Tracks[3].MidiClips[0].IsLooped,
+                set.Tracks[3].MidiClips[0].IsDisabled
+            )
+        );
+        Assert.Equal(
+            ("Riff", 0),
+            (set.Tracks[3].MidiClips[1].Name, set.Tracks[3].MidiClips[1].Start)
+        );
+    }
+
+    [Fact]
+    public void The_opening_time_signature_is_written_to_the_manual_value_and_the_opening_event()
+    {
+        var (removed, added, set) = Edit(e => e.SetTimeSignature(7, 8));
+
+        Assert.Equal(
+            ["<EnumEvent Id=\"0\" Time=\"-63072000\" Value=\"200\" />", "<Manual Value=\"201\" />"],
+            removed
+        );
+        Assert.Equal(
+            ["<EnumEvent Id=\"0\" Time=\"-63072000\" Value=\"303\" />", "<Manual Value=\"303\" />"],
+            added
+        );
+        Assert.Equal(new TimeSignature(7, 8), set.TimeSignature);
+        Assert.Equal(Fixture().Set.TimeSignatureChanges, set.TimeSignatureChanges);
+    }
+
+    [Fact]
     public void Refused_edits_change_nothing()
     {
         var editor = Fixture();
@@ -550,7 +704,7 @@ public sealed class LiveSetEditorTests : IDisposable
         Assert.Throws<KeyNotFoundException>(() => editor.EditTrack(99, new() { Color = 1 }));
         Assert.Throws<KeyNotFoundException>(() => editor.EditLocator(99, beat: 1));
         Assert.Throws<KeyNotFoundException>(() => editor.RemoveLocator(99));
-        Assert.Throws<KeyNotFoundException>(() => editor.DeleteTrack(99));
+        Assert.Throws<KeyNotFoundException>(() => editor.RemoveTrack(99));
         Assert.Throws<KeyNotFoundException>(() => editor.DuplicateTrack(99, true));
         Assert.Throws<KeyNotFoundException>(() => editor.MoveTrack(99, 0));
 
@@ -594,13 +748,20 @@ public sealed class LiveSetEditorTests : IDisposable
             )
         );
         Assert.Throws<ArgumentOutOfRangeException>(() => editor.SetTempo(10));
+        Assert.Throws<ArgumentOutOfRangeException>(() => editor.SetTimeSignature(0, 4));
+        Assert.Throws<ArgumentOutOfRangeException>(() => editor.SetTimeSignature(4, 3));
+        Assert.Throws<ArgumentException>(() => editor.EditClip(11, 0, new() { FadeInLength = -1 }));
+        Assert.Throws<ArgumentException>(() =>
+            editor.EditMidiClip(13, 0, new() { Start = 9, End = 8 })
+        );
+        Assert.Throws<KeyNotFoundException>(() => editor.EditMidiClip(13, 5, new()));
         Assert.Throws<ArgumentException>(() => editor.AddLocator(double.NaN, "x"));
 
         Assert.Throws<ArgumentOutOfRangeException>(() =>
-            editor.PointClipAt(11, 0, FixturePath, 0, 1)
+            editor.ReplaceClipSample(11, 0, FixturePath, 0, 1)
         );
         Assert.Throws<FileNotFoundException>(() =>
-            editor.PointClipAt(11, 0, Path.Combine(_folder, "missing.wav"), 44100, 1)
+            editor.ReplaceClipSample(11, 0, Path.Combine(_folder, "missing.wav"), 44100, 1)
         );
 
         Assert.Equal(before, editor.ToXml());
@@ -612,9 +773,9 @@ public sealed class LiveSetEditorTests : IDisposable
         var editor = Fixture();
         var before = editor.ToXml();
 
-        Assert.Throws<InvalidOperationException>(() => editor.DeleteTrack(10));
-        Assert.Throws<InvalidOperationException>(() => editor.DeleteTrack(11));
-        Assert.Throws<InvalidOperationException>(() => editor.DeleteTrack(14));
+        Assert.Throws<InvalidOperationException>(() => editor.RemoveTrack(10));
+        Assert.Throws<InvalidOperationException>(() => editor.RemoveTrack(11));
+        Assert.Throws<InvalidOperationException>(() => editor.RemoveTrack(14));
         Assert.Throws<InvalidOperationException>(() => editor.MoveTrack(10, 3));
         Assert.Throws<InvalidOperationException>(() => editor.MoveTrack(12, 0));
         Assert.Throws<InvalidOperationException>(() => editor.MoveTrack(14, 0));

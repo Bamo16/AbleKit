@@ -137,7 +137,7 @@ public sealed class LiveSetTests
     }
 
     [Fact]
-    public void Midi_clips_keep_only_their_name_and_place()
+    public void Midi_clips_keep_their_name_color_place_loop_and_switch()
     {
         var clips = Small.Tracks[3].MidiClips;
 

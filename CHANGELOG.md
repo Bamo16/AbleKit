@@ -5,6 +5,24 @@ All notable changes to AbleKit are listed here, following
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking: `LiveSetEditor.DeleteTrack` is now `RemoveTrack`.** Every edit uses `Add`, `Edit`, `Move`,
+  `Remove` or `Duplicate`; `RemoveLocator` already did.
+- **Breaking: `LiveSetEditor.PointClipAt` is now `ReplaceClipSample`.**
+
+### Added
+
+- **Audio clip fields**: `SetAudioClip` reads `OutMarker`, `HiddenLoopStart`, `HiddenLoopEnd`,
+  `FadeInLength`, `FadeOutLength` (in beats; see `docs/set-clip-fades.md` for the measurements) and
+  `CrossfadeIn`, and `ClipChanges` edits them. `ClipChanges` refuses a negative fade length.
+- **`LiveSetEditor.SetTimeSignature`** sets the opening time signature, as `SetTempo` sets the tempo.
+- **MIDI clips**: `SetMidiClip` also reads color, loop start and end, start offset, Loop and
+  disabled, and `LiveSetEditor.EditMidiClip` with `MidiClipChanges` edits name, color, position, loop,
+  start offset, Loop and disabled. The notes are never touched.
+- The README section "What AbleKit does with sets, and what it doesn't".
+- Reading a clip now needs a `<Fades>` element (every set read had one) and a MIDI clip a `<Loop>`.
+
 ## [0.1.0-preview.6] - 2026-12-17
 
 ### Added

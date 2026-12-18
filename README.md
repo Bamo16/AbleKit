@@ -284,13 +284,7 @@ foreach (var track in set.Tracks)
 
 It reads **part of the format, on purpose**, and will not grow to all of it:
 
-- **What it reads:** the program and file version that wrote the set; the opening tempo and time
-  signature and their changes along the arrangement; locators; audio, MIDI, group and return tracks
-  with their name, color, group, on/off and delay; audio clips (arrangement and session) with their
-  loop, start offset, gain, pitch, sample path and warp, as `Warp` and `WarpMarker` of the analysis
-  file; MIDI clips by name and position.
-- **What it leaves out:** devices, notes, scenes, automation other than the main track's tempo and
-  time signature, and clips in take lanes.
+- **What it reads, and what it leaves out:** see [what AbleKit does with sets](#what-ablekit-does-with-sets-and-what-it-doesnt).
 - **Ids are kept**: the track, clip, warp marker and locator ids Live writes, so a change to the file
   can find what it targets. A clip id is unique within its track.
 - **It is a view, not the file.** A set is Live's own file and this model covers part of it:
@@ -332,20 +326,7 @@ var copy = editor.DuplicateTrack(track.Id, withClips: false);
 editor.Save(backupLabel: "MyTool"); // copies the set into its Backup folder first
 ```
 
-What can be edited, and nothing else:
-
-- **A clip** (`EditClip`): its warp markers (ids kept; a marker without one is numbered above the
-  highest in use, and the hidden last marker is whatever the list ends with, as in `Warp.Markers`),
-  Warp on/off and mode, start and end, loop start and end, start offset, Loop on/off, disabled,
-  gain, transpose and detune, name and color. `PointClipAt` points a clip at another audio file the
-  way Live records a sample: path, the name in the relative path, size, CRC, modified time, length
-  and sample rate.
-- **A track**: delay with its unit, on/off, name (both name elements) and color with `EditTrack`;
-  `MoveTrack`, `DeleteTrack`, and `DuplicateTrack`, with or without its clips, under a new track id
-  and with fresh pointee ids. `NextPointeeId` and `HighlightedTrackIndex` are kept right.
-- **Locators**: `AddLocator`, `EditLocator` (move, rename) and `RemoveLocator`.
-- **The set's opening tempo**: `SetTempo` writes both the main track's manual value and the
-  automation's opening event, so they agree.
+What can be edited, and what cannot, is in [what AbleKit does with sets](#what-ablekit-does-with-sets-and-what-it-doesnt). Every edit changes only its own text.
 
 Refused before anything changes: an unknown id (`KeyNotFoundException`); a marker list with fewer than
 two markers, negative or repeated ids or markers that go back, an end before a start, numbers Live
@@ -362,6 +343,47 @@ from memory.
 **Not proved:** the edits are checked against sets Live wrote, in memory, but that Live opens an edited
 set without complaint is not something a test can show. Keep the backup, and open the result in Live
 before relying on it. Deleting a track leaves any routing that named it as it was.
+
+## What AbleKit does with sets, and what it doesn't
+
+Where a thing is not edited, the last column says why: **out on
+purpose**, with the reason, or **not yet**, which is listed in
+[#12 (set features not planned yet)](https://github.com/Bamo16/AbleKit/issues/12).
+
+| Thing | Read | Edited | Not edited, because |
+|---|---|---|---|
+| Program and file version that wrote the set | yes | no | out on purpose: Live's own stamp |
+| Opening tempo | yes | `SetTempo` | |
+| Tempo changes along the arrangement | yes | no | not yet |
+| Opening time signature | yes | `SetTimeSignature` | |
+| Time signature changes along the arrangement | yes | no | not yet |
+| Locators | yes | `AddLocator`, `EditLocator`, `RemoveLocator` | |
+| Audio, MIDI tracks: name, color, on/off, delay | yes | `EditTrack` | |
+| Audio, MIDI tracks: move, remove, duplicate (with or without clips) | yes | `MoveTrack`, `RemoveTrack`, `DuplicateTrack` | |
+| Group tracks, and tracks inside a group: move, remove, duplicate | yes | no | not yet |
+| Return tracks: add, move, remove | yes | no | out on purpose: every track's sends depend on them |
+| Audio clip: name, color, start, end, loop, start offset, Loop, disabled | yes | `EditClip` | |
+| Audio clip: end marker and the loop Live remembers while Loop is off (`OutMarker`, `HiddenLoopStart`, `HiddenLoopEnd`) | yes | `EditClip` | |
+| Audio clip: fade in and out lengths (in beats, [measured](docs/set-clip-fades.md)), crossfade in | yes | `EditClip` | |
+| Audio clip: warp switch, mode, markers | yes | `EditClip` | |
+| Audio clip: the mode's settings (transient, granular, complex), clip time signature | yes | no | not yet |
+| Audio clip: gain, transpose, detune | yes | `EditClip` | |
+| Audio clip: sample path | yes | `ReplaceClipSample` | |
+| Audio clip: fade curve shapes, clip envelopes | no | no | not yet |
+| Adding, duplicating, removing, splitting a clip | n/a | no | not yet |
+| Session clips and slots | yes | position and fields as an arrangement clip | adding and removing: not yet |
+| MIDI clip: name, color, position, loop, start offset, Loop, disabled | yes | `EditMidiClip` | |
+| MIDI notes: position, length, pitch, velocity | no | no | not yet |
+| MIDI notes: per-note expression, probability, velocity range | no | no | out on purpose |
+| Settings inside devices, the devices themselves | no | no | out on purpose: no model of them is kept; a device travels whole when a track is duplicated |
+| Take lanes and grooves | no | no | out on purpose |
+| Scenes, automation other than the main track's tempo and time signature, mixer values | no | no | not yet |
+| `MemorizedFirstClipName` | no | no | out on purpose: in real sets it often differs from the first clip's name, so Live does not keep the two in step |
+| Sample references in many sets at once | yes (`LiveSets.Using`) | `LiveSets.Relink`, which changes only the sample's paths | |
+
+Every edit changes only its own text (see
+[ADR 0001](docs/adr/0001-edit-the-set-text-never-write-out-a-model.md)); a set is never written out
+from the model.
 
 ## Compared with other projects
 

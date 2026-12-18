@@ -104,7 +104,7 @@ public sealed partial class LiveSetEditor
     /// </summary>
     /// <exception cref="KeyNotFoundException">There is no track with this id.</exception>
     /// <exception cref="InvalidOperationException">The track is a group, in a group, or a return track.</exception>
-    public void DeleteTrack(int trackId)
+    public void RemoveTrack(int trackId)
     {
         var tracks = TrackNodes();
         var track = TrackNode(trackId);

@@ -60,6 +60,35 @@ public sealed record SetAudioClip
     /// </summary>
     public required double StartOffset { get; init; }
 
+    /// <summary>
+    /// The end marker, in clip beats. With Loop off, <see cref="LoopEnd"/> is the end Live uses; this is
+    /// where the end marker was left. 0 when the clip is built by hand and not read from a set.
+    /// </summary>
+    public double OutMarker { get; init; }
+
+    /// <summary>The loop start Live remembers while Loop is off, in clip beats.</summary>
+    public double HiddenLoopStart { get; init; }
+
+    /// <summary>The loop end Live remembers while Loop is off, in clip beats.</summary>
+    public double HiddenLoopEnd { get; init; }
+
+    /// <summary>
+    /// The length of the clip's fade in, in beats from where the clip starts; 0 for none. Measured on
+    /// warped clips only (see docs/set-clip-fades.md): Live does not hold it to the clip's length, so a clip
+    /// shortened after its fade was set can hold a fade longer than itself.
+    /// </summary>
+    public double FadeInLength { get; init; }
+
+    /// <summary>The length of the clip's fade out, in beats back from where the clip ends; see <see cref="FadeInLength"/>.</summary>
+    public double FadeOutLength { get; init; }
+
+    /// <summary>
+    /// Whether the clip crossfades in from the clip before it (Live's <c>CrossfadeInState</c>). Live
+    /// writes it only on a clip that starts where another on its track ends, and a touching clip can
+    /// have it off.
+    /// </summary>
+    public bool CrossfadeIn { get; init; }
+
     /// <summary>Whether the clip's Loop switch is on.</summary>
     public required bool IsLooped { get; init; }
 
@@ -121,9 +150,27 @@ public sealed record SetMidiClip
     /// <summary>The clip's name.</summary>
     public required string Name { get; init; }
 
+    /// <summary>Live's color index for the clip.</summary>
+    public int Color { get; init; }
+
     /// <summary>Where the clip starts, in arrangement beats; see <see cref="SetAudioClip.Start"/>.</summary>
     public required double Start { get; init; }
 
     /// <summary>Where the clip ends, in arrangement beats.</summary>
     public required double End { get; init; }
+
+    /// <summary>The start of the clip's loop region, in clip beats; see <see cref="SetAudioClip.LoopStart"/>.</summary>
+    public double LoopStart { get; init; }
+
+    /// <summary>The end of the clip's loop region, in clip beats.</summary>
+    public double LoopEnd { get; init; }
+
+    /// <summary>How far into the loop region the clip starts playing, in beats.</summary>
+    public double StartOffset { get; init; }
+
+    /// <summary>Whether the clip's Loop switch is on.</summary>
+    public bool IsLooped { get; init; }
+
+    /// <summary>Whether the clip is deactivated, and plays nothing.</summary>
+    public bool IsDisabled { get; init; }
 }

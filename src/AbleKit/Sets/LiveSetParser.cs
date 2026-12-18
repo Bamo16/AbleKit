@@ -187,6 +187,8 @@ internal static class LiveSetParser
 
                     break;
                 case "MidiClip":
+                    var loop = Need(clip, "Loop");
+
                     midi.Add(
                         new()
                         {
@@ -194,8 +196,14 @@ internal static class LiveSetParser
                             Location = location,
                             SlotIndex = slot,
                             Name = Text(clip, "Name"),
+                            Color = Integer(clip, "Color"),
                             Start = Number(clip, "CurrentStart"),
                             End = Number(clip, "CurrentEnd"),
+                            LoopStart = Number(loop, "LoopStart"),
+                            LoopEnd = Number(loop, "LoopEnd"),
+                            StartOffset = Number(loop, "StartRelative"),
+                            IsLooped = Boolean(loop, "LoopOn"),
+                            IsDisabled = Boolean(clip, "Disabled"),
                         }
                     );
 
@@ -220,6 +228,12 @@ internal static class LiveSetParser
             LoopStart = Number(loop, "LoopStart"),
             LoopEnd = Number(loop, "LoopEnd"),
             StartOffset = Number(loop, "StartRelative"),
+            OutMarker = Number(loop, "OutMarker"),
+            HiddenLoopStart = Number(loop, "HiddenLoopStart"),
+            HiddenLoopEnd = Number(loop, "HiddenLoopEnd"),
+            FadeInLength = Number(clip, "Fades/FadeInLength"),
+            FadeOutLength = Number(clip, "Fades/FadeOutLength"),
+            CrossfadeIn = Integer(clip, "Fades/CrossfadeInState") is not 0,
             IsLooped = Boolean(loop, "LoopOn"),
             IsDisabled = Boolean(clip, "Disabled"),
             Warp = ReadWarp(clip),

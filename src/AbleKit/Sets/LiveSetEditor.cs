@@ -139,10 +139,50 @@ public sealed partial class LiveSetEditor
 
         var main = _xml.Need(LiveSetNode(), "MainTrack");
         var tempo = _xml.Need(main, "DeviceChain/Mixer/Tempo");
-        var raw = SetXml.Number(bpm);
-        List<Splice?> splices = [_xml.SetValue(tempo, "Manual", raw)];
 
-        var target = _xml.Attribute(_xml.Need(tempo, "AutomationTarget"), "Id");
+        Commit(OpeningValue(main, tempo, SetXml.Number(bpm)));
+    }
+
+    /// <summary>
+    /// Sets the time signature the set opens in, writing both the main track's manual value and the
+    /// automation's opening event so the two agree. Changes after the opening stay as they are.
+    /// </summary>
+    /// <param name="numerator">Beats per bar, from 1 to 99.</param>
+    /// <param name="denominator">The note value of a beat: 1, 2, 4, 8 or 16.</param>
+    /// <exception cref="ArgumentOutOfRangeException">The numerator or denominator is outside Live's range.</exception>
+    public void SetTimeSignature(int numerator, int denominator)
+    {
+        if (numerator is < 1 or > 99)
+            throw new ArgumentOutOfRangeException(
+                nameof(numerator),
+                numerator,
+                "must be from 1 to 99"
+            );
+
+        if (denominator is not (1 or 2 or 4 or 8 or 16))
+            throw new ArgumentOutOfRangeException(
+                nameof(denominator),
+                denominator,
+                "must be 1, 2, 4, 8 or 16"
+            );
+
+        // Live codes it as the numerator less one, plus 99 per halving of the denominator.
+        var coded = numerator - 1 + 99 * int.Log2(denominator);
+        var main = _xml.Need(LiveSetNode(), "MainTrack");
+        var signature = _xml.Need(main, "DeviceChain/Mixer/TimeSignature");
+
+        Commit(OpeningValue(main, signature, coded.ToString(CultureInfo.InvariantCulture)));
+    }
+
+    /// <summary>
+    /// The changes that put <paramref name="raw"/> in a main track control's manual value and in its
+    /// opening automation event, the last at or before beat 0.
+    /// </summary>
+    private List<Splice?> OpeningValue(XmlNode main, XmlNode control, string raw)
+    {
+        List<Splice?> splices = [_xml.SetValue(control, "Manual", raw)];
+
+        var target = _xml.Attribute(_xml.Need(control, "AutomationTarget"), "Id");
         var opening = (_xml.Find(main, "AutomationEnvelopes/Envelopes")?.Children ?? [])
             .Where(e =>
                 e.Name == "AutomationEnvelope"
@@ -161,7 +201,7 @@ public sealed partial class LiveSetEditor
                     : new Splice(start, end, raw)
             );
 
-        Commit(splices);
+        return splices;
     }
 
     /// <summary>Adds a locator at the end of the set's locators, with an id one above the highest in use.</summary>

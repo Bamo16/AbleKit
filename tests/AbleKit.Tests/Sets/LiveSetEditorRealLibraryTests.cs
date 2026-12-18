@@ -132,6 +132,52 @@ public sealed partial class LiveSetEditorRealLibraryTests
                     .End
             );
 
+            // The markers, the fades and the crossfade: one line each, and the rest of the clip as read.
+            editor = LiveSetEditor.Open(path);
+            editor.EditClip(
+                owner.Id,
+                clip.Id,
+                new()
+                {
+                    OutMarker = clip.OutMarker + 1,
+                    HiddenLoopStart = clip.HiddenLoopStart + 1,
+                    HiddenLoopEnd = clip.HiddenLoopEnd + 1,
+                    FadeInLength = clip.FadeInLength + 0.125,
+                    FadeOutLength = clip.FadeOutLength + 0.25,
+                    CrossfadeIn = !clip.CrossfadeIn,
+                }
+            );
+            OnlyLines(
+                raw,
+                editor.ToXml(),
+                [
+                    "<OutMarker Value=",
+                    "<HiddenLoopStart Value=",
+                    "<HiddenLoopEnd Value=",
+                    "<FadeInLength Value=",
+                    "<FadeOutLength Value=",
+                    "<CrossfadeInState Value=",
+                ]
+            );
+            var fielded = editor
+                .Set.Tracks.Single(t => t.Id == owner.Id)
+                .AudioClips.Single(c => c.Id == clip.Id);
+
+            Assert.Equal(clip.Warp.Markers, fielded.Warp.Markers);
+            Assert.Equal(
+                clip with
+                {
+                    Warp = fielded.Warp,
+                    OutMarker = clip.OutMarker + 1,
+                    HiddenLoopStart = clip.HiddenLoopStart + 1,
+                    HiddenLoopEnd = clip.HiddenLoopEnd + 1,
+                    FadeInLength = clip.FadeInLength + 0.125,
+                    FadeOutLength = clip.FadeOutLength + 0.25,
+                    CrossfadeIn = !clip.CrossfadeIn,
+                },
+                fielded
+            );
+
             // The warp: the first marker moved back a hair, every other marker as it was.
             var markers = clip.Warp.Markers.ToList();
             markers[0] = markers[0] with { Seconds = markers[0].Seconds - 0.001 };
@@ -149,6 +195,67 @@ public sealed partial class LiveSetEditorRealLibraryTests
             Assert.Equal(clip.Warp with { Markers = [] }, warp with { Markers = [] });
 
             yield return "clip";
+        }
+
+        if (set.Tracks.FirstOrDefault(t => t.MidiClips.Count > 0) is { } midiOwner)
+        {
+            var clip = midiOwner.MidiClips[0];
+            var editor = LiveSetEditor.Open(path);
+
+            editor.EditMidiClip(
+                midiOwner.Id,
+                clip.Id,
+                new()
+                {
+                    Name = "Edited & <midi>",
+                    Color = (clip.Color + 1) % 70,
+                    IsDisabled = !clip.IsDisabled,
+                    IsLooped = !clip.IsLooped,
+                    LoopEnd = clip.LoopEnd + 1,
+                    End = clip.End + 1,
+                }
+            );
+            OnlyLines(
+                raw,
+                editor.ToXml(),
+                [
+                    "<Name Value=\"Edited",
+                    "<Name Value=\"" + clip.Name,
+                    "<Color Value=",
+                    "<Disabled Value=",
+                    "<LoopOn Value=",
+                    "<LoopEnd Value=",
+                    "<CurrentEnd Value=",
+                ]
+            );
+            Assert.Equal(
+                clip with
+                {
+                    Name = "Edited & <midi>",
+                    Color = (clip.Color + 1) % 70,
+                    IsDisabled = !clip.IsDisabled,
+                    IsLooped = !clip.IsLooped,
+                    LoopEnd = clip.LoopEnd + 1,
+                    End = clip.End + 1,
+                },
+                editor
+                    .Set.Tracks.Single(t => t.Id == midiOwner.Id)
+                    .MidiClips.Single(c => c.Id == clip.Id)
+            );
+
+            yield return "midi clip";
+        }
+
+        {
+            var editor = LiveSetEditor.Open(path);
+            editor.SetTimeSignature(set.TimeSignature.Numerator == 7 ? 5 : 7, 8);
+            OnlyLines(raw, editor.ToXml(), ["<Manual Value=", "<EnumEvent "]);
+            Assert.Equal(
+                (set.TimeSignature.Numerator == 7 ? 5 : 7, 8),
+                (editor.Set.TimeSignature.Numerator, editor.Set.TimeSignature.Denominator)
+            );
+            Assert.Equal(set.TimeSignatureChanges, editor.Set.TimeSignatureChanges);
+            Assert.Equal(set.Tempo, editor.Set.Tempo);
         }
 
         {
@@ -285,7 +392,7 @@ public sealed partial class LiveSetEditorRealLibraryTests
         {
             var editor = LiveSetEditor.Open(path);
 
-            editor.DeleteTrack(plain.Id);
+            editor.RemoveTrack(plain.Id);
 
             Assert.Equal(
                 set.Tracks.Where(t => t.Id != plain.Id).Select(t => t.Id),

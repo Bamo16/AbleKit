@@ -24,6 +24,7 @@ public sealed partial class LiveSetEditor
     {
         var clip = AudioClip(trackId, clipId);
         var loop = _xml.Need(clip, "Loop");
+        var fades = _xml.Need(clip, "Fades");
         var oldStart = _xml.NumberOf(clip, "CurrentStart");
 
         var start = changes.Start ?? oldStart;
@@ -39,6 +40,11 @@ public sealed partial class LiveSetEditor
                 (changes.LoopStart, "LoopStart"),
                 (changes.LoopEnd, "LoopEnd"),
                 (changes.StartOffset, "StartOffset"),
+                (changes.OutMarker, "OutMarker"),
+                (changes.HiddenLoopStart, "HiddenLoopStart"),
+                (changes.HiddenLoopEnd, "HiddenLoopEnd"),
+                (changes.FadeInLength, "FadeInLength"),
+                (changes.FadeOutLength, "FadeOutLength"),
                 (changes.Gain, "Gain"),
                 (changes.PitchFine, "PitchFine"),
             }
@@ -55,6 +61,9 @@ public sealed partial class LiveSetEditor
             throw new ArgumentException(
                 $"the loop ends at {loopEnd}, before it starts at {loopStart}"
             );
+
+        if (changes.FadeInLength is < 0 || changes.FadeOutLength is < 0)
+            throw new ArgumentException("a fade length is below 0", nameof(changes));
 
         if (changes.Gain is < 0)
             throw new ArgumentException("the gain is below 0", nameof(changes));
@@ -85,6 +94,12 @@ public sealed partial class LiveSetEditor
             Real(loop, "LoopStart", changes.LoopStart),
             Real(loop, "LoopEnd", changes.LoopEnd),
             Real(loop, "StartRelative", changes.StartOffset),
+            Real(loop, "OutMarker", changes.OutMarker),
+            Real(loop, "HiddenLoopStart", changes.HiddenLoopStart),
+            Real(loop, "HiddenLoopEnd", changes.HiddenLoopEnd),
+            Real(fades, "FadeInLength", changes.FadeInLength),
+            Real(fades, "FadeOutLength", changes.FadeOutLength),
+            Whole(fades, "CrossfadeInState", changes.CrossfadeIn is { } x ? (x ? 1 : 0) : null),
             Flag(loop, "LoopOn", changes.IsLooped),
             Flag(clip, "Disabled", changes.IsDisabled),
             Flag(clip, "IsWarped", changes.IsWarped),
@@ -94,25 +109,85 @@ public sealed partial class LiveSetEditor
             Real(clip, "PitchFine", changes.PitchFine),
         };
 
-        // An arrangement clip repeats its start as the Time of its element, which Live keeps in step.
-        if (
-            changes.Start is not null
-            && _xml.AttributeSpan(clip, "Time") is var (from, to)
-            && double.TryParse(
-                _xml.Text.AsSpan(from, to - from),
-                NumberStyles.Float,
-                CultureInfo.InvariantCulture,
-                out var time
-            )
-            && time == oldStart
-        )
-            splices.Add(new Splice(from, to, SetXml.Number(start)));
+        splices.Add(TimeFollowsStart(clip, changes.Start, oldStart));
 
         if (changes.Markers is { } markers)
             splices.Add(Markers(clip, markers));
 
         Commit(splices);
     }
+
+    /// <summary>
+    /// Changes a MIDI clip. Only the properties set on <paramref name="changes"/> are written, each over
+    /// its own value; the notes and the rest of the clip are as they were. Nothing is changed when any
+    /// value is refused.
+    /// </summary>
+    /// <param name="trackId">The id of the track the clip is in, <see cref="SetTrack.Id"/>.</param>
+    /// <param name="clipId">The clip's id, <see cref="SetMidiClip.Id"/>.</param>
+    /// <param name="changes">What to change.</param>
+    /// <exception cref="KeyNotFoundException">There is no such track, or no MIDI clip with this id in it.</exception>
+    /// <exception cref="ArgumentException">A number is not finite, the end is before the start, or the loop end is before the loop start.</exception>
+    public void EditMidiClip(int trackId, int clipId, MidiClipChanges changes)
+    {
+        var clip = Clip(trackId, clipId, "MidiClip", "MIDI");
+        var loop = _xml.Need(clip, "Loop");
+        var oldStart = _xml.NumberOf(clip, "CurrentStart");
+
+        var start = changes.Start ?? oldStart;
+        var end = changes.End ?? _xml.NumberOf(clip, "CurrentEnd");
+        var loopStart = changes.LoopStart ?? _xml.NumberOf(loop, "LoopStart");
+        var loopEnd = changes.LoopEnd ?? _xml.NumberOf(loop, "LoopEnd");
+
+        foreach (
+            var (value, name) in new (double?, string)[]
+            {
+                (changes.Start, "Start"),
+                (changes.End, "End"),
+                (changes.LoopStart, "LoopStart"),
+                (changes.LoopEnd, "LoopEnd"),
+                (changes.StartOffset, "StartOffset"),
+            }
+        )
+        {
+            if (value is { } v)
+                Finite(v, name);
+        }
+
+        if (end < start)
+            throw new ArgumentException($"the clip ends at {end}, before it starts at {start}");
+
+        if (loopEnd < loopStart)
+            throw new ArgumentException(
+                $"the loop ends at {loopEnd}, before it starts at {loopStart}"
+            );
+
+        Commit([
+            Text(clip, "Name", changes.Name),
+            Whole(clip, "Color", changes.Color),
+            Real(clip, "CurrentStart", changes.Start),
+            Real(clip, "CurrentEnd", changes.End),
+            Real(loop, "LoopStart", changes.LoopStart),
+            Real(loop, "LoopEnd", changes.LoopEnd),
+            Real(loop, "StartRelative", changes.StartOffset),
+            Flag(loop, "LoopOn", changes.IsLooped),
+            Flag(clip, "Disabled", changes.IsDisabled),
+            TimeFollowsStart(clip, changes.Start, oldStart),
+        ]);
+    }
+
+    /// <summary>An arrangement clip repeats its start as the <c>Time</c> of its element, which Live keeps in step.</summary>
+    private Splice? TimeFollowsStart(XmlNode clip, double? newStart, double oldStart) =>
+        newStart is { } start
+        && _xml.AttributeSpan(clip, "Time") is var (from, to)
+        && double.TryParse(
+            _xml.Text.AsSpan(from, to - from),
+            NumberStyles.Float,
+            CultureInfo.InvariantCulture,
+            out var time
+        )
+        && time == oldStart
+            ? new Splice(from, to, SetXml.Number(start))
+            : null;
 
     /// <summary>
     /// Points a clip at another audio file the way Live writes a kept sample's reference: the file's
@@ -130,7 +205,13 @@ public sealed partial class LiveSetEditor
     /// <exception cref="KeyNotFoundException">There is no such track or clip.</exception>
     /// <exception cref="FileNotFoundException"><paramref name="audioFile"/> is not there.</exception>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="sampleRate"/> or <paramref name="frames"/> is not above 0.</exception>
-    public void PointClipAt(int trackId, int clipId, string audioFile, int sampleRate, long frames)
+    public void ReplaceClipSample(
+        int trackId,
+        int clipId,
+        string audioFile,
+        int sampleRate,
+        long frames
+    )
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(sampleRate);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(frames);
@@ -217,21 +298,24 @@ public sealed partial class LiveSetEditor
         return crc;
     }
 
-    private XmlNode AudioClip(int trackId, int clipId)
+    private XmlNode AudioClip(int trackId, int clipId) =>
+        Clip(trackId, clipId, "AudioClip", "audio");
+
+    private XmlNode Clip(int trackId, int clipId, string element, string kind)
     {
         var track = TrackNode(trackId);
 
         return _xml.Find(track, "DeviceChain/MainSequencer") is { } sequencer
             ? Descendants(sequencer)
                 .FirstOrDefault(n =>
-                    n.Name is "AudioClip"
+                    n.Name == element
                     && _xml.Attribute(n, "Id") == clipId.ToString(CultureInfo.InvariantCulture)
                 )
                 ?? throw new KeyNotFoundException(
-                    $"Track {trackId} has no audio clip with id {clipId}."
+                    $"Track {trackId} has no {kind} clip with id {clipId}."
                 )
             : throw new KeyNotFoundException(
-                $"Track {trackId} has no audio clip with id {clipId}."
+                $"Track {trackId} has no {kind} clip with id {clipId}."
             );
     }
 

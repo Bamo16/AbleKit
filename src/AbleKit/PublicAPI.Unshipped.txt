@@ -467,7 +467,7 @@ AbleKit.Sets.LiveSet.Tracks.get -> System.Collections.Generic.IReadOnlyList<Able
 AbleKit.Sets.LiveSet.Tracks.init -> void
 AbleKit.Sets.LiveSetEditor
 AbleKit.Sets.LiveSetEditor.AddLocator(double beat, string! name) -> int
-AbleKit.Sets.LiveSetEditor.DeleteTrack(int trackId) -> void
+AbleKit.Sets.LiveSetEditor.RemoveTrack(int trackId) -> void
 AbleKit.Sets.LiveSetEditor.DuplicateTrack(int trackId, bool withClips, string? name = null) -> int
 AbleKit.Sets.LiveSetEditor.EditClip(int trackId, int clipId, AbleKit.Sets.ClipChanges! changes) -> void
 AbleKit.Sets.LiveSetEditor.EditLocator(int locatorId, double? beat = null, string? name = null) -> void
@@ -475,7 +475,7 @@ AbleKit.Sets.LiveSetEditor.EditTrack(int trackId, AbleKit.Sets.TrackChanges! cha
 AbleKit.Sets.LiveSetEditor.IsChanged.get -> bool
 AbleKit.Sets.LiveSetEditor.MoveTrack(int trackId, int toIndex) -> void
 AbleKit.Sets.LiveSetEditor.Path.get -> string?
-AbleKit.Sets.LiveSetEditor.PointClipAt(int trackId, int clipId, string! audioFile, int sampleRate, long frames) -> void
+AbleKit.Sets.LiveSetEditor.ReplaceClipSample(int trackId, int clipId, string! audioFile, int sampleRate, long frames) -> void
 AbleKit.Sets.LiveSetEditor.RemoveLocator(int locatorId) -> void
 AbleKit.Sets.LiveSetEditor.Save(string! backupLabel) -> bool
 AbleKit.Sets.LiveSetEditor.Set.get -> AbleKit.Sets.LiveSet!
@@ -638,3 +638,68 @@ AbleKit.Sets.TrackKind.Audio = 0 -> AbleKit.Sets.TrackKind
 AbleKit.Sets.TrackKind.Group = 2 -> AbleKit.Sets.TrackKind
 AbleKit.Sets.TrackKind.Midi = 1 -> AbleKit.Sets.TrackKind
 AbleKit.Sets.TrackKind.Return = 3 -> AbleKit.Sets.TrackKind
+AbleKit.Sets.ClipChanges.CrossfadeIn.get -> bool?
+AbleKit.Sets.ClipChanges.CrossfadeIn.init -> void
+AbleKit.Sets.ClipChanges.FadeInLength.get -> double?
+AbleKit.Sets.ClipChanges.FadeInLength.init -> void
+AbleKit.Sets.ClipChanges.FadeOutLength.get -> double?
+AbleKit.Sets.ClipChanges.FadeOutLength.init -> void
+AbleKit.Sets.ClipChanges.HiddenLoopEnd.get -> double?
+AbleKit.Sets.ClipChanges.HiddenLoopEnd.init -> void
+AbleKit.Sets.ClipChanges.HiddenLoopStart.get -> double?
+AbleKit.Sets.ClipChanges.HiddenLoopStart.init -> void
+AbleKit.Sets.ClipChanges.OutMarker.get -> double?
+AbleKit.Sets.ClipChanges.OutMarker.init -> void
+AbleKit.Sets.LiveSetEditor.EditMidiClip(int trackId, int clipId, AbleKit.Sets.MidiClipChanges! changes) -> void
+AbleKit.Sets.LiveSetEditor.SetTimeSignature(int numerator, int denominator) -> void
+AbleKit.Sets.MidiClipChanges
+AbleKit.Sets.MidiClipChanges.<Clone>$() -> AbleKit.Sets.MidiClipChanges!
+AbleKit.Sets.MidiClipChanges.Color.get -> int?
+AbleKit.Sets.MidiClipChanges.Color.init -> void
+AbleKit.Sets.MidiClipChanges.End.get -> double?
+AbleKit.Sets.MidiClipChanges.End.init -> void
+AbleKit.Sets.MidiClipChanges.Equals(AbleKit.Sets.MidiClipChanges? other) -> bool
+AbleKit.Sets.MidiClipChanges.IsDisabled.get -> bool?
+AbleKit.Sets.MidiClipChanges.IsDisabled.init -> void
+AbleKit.Sets.MidiClipChanges.IsLooped.get -> bool?
+AbleKit.Sets.MidiClipChanges.IsLooped.init -> void
+AbleKit.Sets.MidiClipChanges.LoopEnd.get -> double?
+AbleKit.Sets.MidiClipChanges.LoopEnd.init -> void
+AbleKit.Sets.MidiClipChanges.LoopStart.get -> double?
+AbleKit.Sets.MidiClipChanges.LoopStart.init -> void
+AbleKit.Sets.MidiClipChanges.MidiClipChanges() -> void
+AbleKit.Sets.MidiClipChanges.Name.get -> string?
+AbleKit.Sets.MidiClipChanges.Name.init -> void
+AbleKit.Sets.MidiClipChanges.Start.get -> double?
+AbleKit.Sets.MidiClipChanges.Start.init -> void
+AbleKit.Sets.MidiClipChanges.StartOffset.get -> double?
+AbleKit.Sets.MidiClipChanges.StartOffset.init -> void
+AbleKit.Sets.SetAudioClip.CrossfadeIn.get -> bool
+AbleKit.Sets.SetAudioClip.CrossfadeIn.init -> void
+AbleKit.Sets.SetAudioClip.FadeInLength.get -> double
+AbleKit.Sets.SetAudioClip.FadeInLength.init -> void
+AbleKit.Sets.SetAudioClip.FadeOutLength.get -> double
+AbleKit.Sets.SetAudioClip.FadeOutLength.init -> void
+AbleKit.Sets.SetAudioClip.HiddenLoopEnd.get -> double
+AbleKit.Sets.SetAudioClip.HiddenLoopEnd.init -> void
+AbleKit.Sets.SetAudioClip.HiddenLoopStart.get -> double
+AbleKit.Sets.SetAudioClip.HiddenLoopStart.init -> void
+AbleKit.Sets.SetAudioClip.OutMarker.get -> double
+AbleKit.Sets.SetAudioClip.OutMarker.init -> void
+AbleKit.Sets.SetMidiClip.Color.get -> int
+AbleKit.Sets.SetMidiClip.Color.init -> void
+AbleKit.Sets.SetMidiClip.IsDisabled.get -> bool
+AbleKit.Sets.SetMidiClip.IsDisabled.init -> void
+AbleKit.Sets.SetMidiClip.IsLooped.get -> bool
+AbleKit.Sets.SetMidiClip.IsLooped.init -> void
+AbleKit.Sets.SetMidiClip.LoopEnd.get -> double
+AbleKit.Sets.SetMidiClip.LoopEnd.init -> void
+AbleKit.Sets.SetMidiClip.LoopStart.get -> double
+AbleKit.Sets.SetMidiClip.LoopStart.init -> void
+AbleKit.Sets.SetMidiClip.StartOffset.get -> double
+AbleKit.Sets.SetMidiClip.StartOffset.init -> void
+override AbleKit.Sets.MidiClipChanges.Equals(object? obj) -> bool
+override AbleKit.Sets.MidiClipChanges.GetHashCode() -> int
+override AbleKit.Sets.MidiClipChanges.ToString() -> string!
+static AbleKit.Sets.MidiClipChanges.operator !=(AbleKit.Sets.MidiClipChanges? left, AbleKit.Sets.MidiClipChanges? right) -> bool
+static AbleKit.Sets.MidiClipChanges.operator ==(AbleKit.Sets.MidiClipChanges? left, AbleKit.Sets.MidiClipChanges? right) -> bool
