@@ -187,7 +187,11 @@ internal static class LiveSetParser
 
                     break;
                 case "MidiClip":
-                    var loop = Need(clip, "Loop");
+                    // A clip without a <Loop> (an older Live, or another tool) plays from where it
+                    // starts for as long as it is, with Loop off.
+                    var loop = clip.Element("Loop");
+                    var start = Number(clip, "CurrentStart");
+                    var end = Number(clip, "CurrentEnd");
 
                     midi.Add(
                         new()
@@ -197,12 +201,12 @@ internal static class LiveSetParser
                             SlotIndex = slot,
                             Name = Text(clip, "Name"),
                             Color = Integer(clip, "Color"),
-                            Start = Number(clip, "CurrentStart"),
-                            End = Number(clip, "CurrentEnd"),
-                            LoopStart = Number(loop, "LoopStart"),
-                            LoopEnd = Number(loop, "LoopEnd"),
-                            StartOffset = Number(loop, "StartRelative"),
-                            IsLooped = Boolean(loop, "LoopOn"),
+                            Start = start,
+                            End = end,
+                            LoopStart = loop is null ? 0 : Number(loop, "LoopStart"),
+                            LoopEnd = loop is null ? end - start : Number(loop, "LoopEnd"),
+                            StartOffset = loop is null ? 0 : Number(loop, "StartRelative"),
+                            IsLooped = loop is not null && Boolean(loop, "LoopOn"),
                             IsDisabled = Boolean(clip, "Disabled"),
                         }
                     );
@@ -215,6 +219,9 @@ internal static class LiveSetParser
     private static SetAudioClip ReadAudioClip(XElement clip, ClipLocation location, int? slot)
     {
         var loop = Need(clip, "Loop");
+
+        // A clip without <Fades> (an older Live, or another tool) has no fades and no crossfade.
+        var fades = clip.Element("Fades");
 
         return new()
         {
@@ -231,9 +238,9 @@ internal static class LiveSetParser
             OutMarker = Number(loop, "OutMarker"),
             HiddenLoopStart = Number(loop, "HiddenLoopStart"),
             HiddenLoopEnd = Number(loop, "HiddenLoopEnd"),
-            FadeInLength = Number(clip, "Fades/FadeInLength"),
-            FadeOutLength = Number(clip, "Fades/FadeOutLength"),
-            CrossfadeIn = Integer(clip, "Fades/CrossfadeInState") is not 0,
+            FadeInLength = fades is null ? 0 : OptionalReal(fades, "FadeInLength", 0),
+            FadeOutLength = fades is null ? 0 : OptionalReal(fades, "FadeOutLength", 0),
+            CrossfadeIn = fades is not null && Optional(fades, "CrossfadeInState", 0) is not 0,
             IsLooped = Boolean(loop, "LoopOn"),
             IsDisabled = Boolean(clip, "Disabled"),
             Warp = ReadWarp(clip),
@@ -419,6 +426,9 @@ internal static class LiveSetParser
             "false" => false,
             _ => throw Unreadable($"<{path}> in {Describe(parent)} is not true or false"),
         };
+
+    private static double OptionalReal(XElement parent, string path, double fallback) =>
+        parent.Element(path) is null ? fallback : Number(parent, path);
 
     private static bool Optional(XElement parent, string path, bool fallback) =>
         parent.Element(path) is null ? fallback : Boolean(parent, path);

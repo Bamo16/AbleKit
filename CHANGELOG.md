@@ -21,7 +21,6 @@ All notable changes to AbleKit are listed here, following
   disabled, and `LiveSetEditor.EditMidiClip` with `MidiClipChanges` edits name, color, position, loop,
   start offset, Loop and disabled. The notes are never touched.
 - The README section "What AbleKit does with sets, and what it doesn't".
-- Reading a clip now needs a `<Fades>` element (every set read had one) and a MIDI clip a `<Loop>`.
 
 ## [0.1.0-preview.6] - 2026-12-17
 

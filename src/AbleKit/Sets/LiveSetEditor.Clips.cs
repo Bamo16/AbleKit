@@ -20,11 +20,12 @@ public sealed partial class LiveSetEditor
     /// the loop start, or the markers are fewer than two, repeat or go back, or a warped clip would have
     /// fewer than two.
     /// </exception>
+    /// <exception cref="InvalidOperationException">The clip has no <c>Fades</c> and a fade or crossfade is set.</exception>
     public void EditClip(int trackId, int clipId, ClipChanges changes)
     {
         var clip = AudioClip(trackId, clipId);
         var loop = _xml.Need(clip, "Loop");
-        var fades = _xml.Need(clip, "Fades");
+        var fades = FadesFor(clip, changes);
         var oldStart = _xml.NumberOf(clip, "CurrentStart");
 
         var start = changes.Start ?? oldStart;
@@ -97,9 +98,15 @@ public sealed partial class LiveSetEditor
             Real(loop, "OutMarker", changes.OutMarker),
             Real(loop, "HiddenLoopStart", changes.HiddenLoopStart),
             Real(loop, "HiddenLoopEnd", changes.HiddenLoopEnd),
-            Real(fades, "FadeInLength", changes.FadeInLength),
-            Real(fades, "FadeOutLength", changes.FadeOutLength),
-            Whole(fades, "CrossfadeInState", changes.CrossfadeIn is { } x ? (x ? 1 : 0) : null),
+            fades is null ? null : Real(fades, "FadeInLength", changes.FadeInLength),
+            fades is null ? null : Real(fades, "FadeOutLength", changes.FadeOutLength),
+            fades is null
+                ? null
+                : Whole(
+                    fades,
+                    "CrossfadeInState",
+                    changes.CrossfadeIn is { } x ? (x ? 1 : 0) : null
+                ),
             Flag(loop, "LoopOn", changes.IsLooped),
             Flag(clip, "Disabled", changes.IsDisabled),
             Flag(clip, "IsWarped", changes.IsWarped),
@@ -127,16 +134,24 @@ public sealed partial class LiveSetEditor
     /// <param name="changes">What to change.</param>
     /// <exception cref="KeyNotFoundException">There is no such track, or no MIDI clip with this id in it.</exception>
     /// <exception cref="ArgumentException">A number is not finite, the end is before the start, or the loop end is before the loop start.</exception>
+    /// <exception cref="InvalidOperationException">The clip has no <c>Loop</c> and a loop property is set.</exception>
     public void EditMidiClip(int trackId, int clipId, MidiClipChanges changes)
     {
         var clip = Clip(trackId, clipId, "MidiClip", "MIDI");
-        var loop = _xml.Need(clip, "Loop");
+        var wantsLoop =
+            changes.LoopStart is not null
+            || changes.LoopEnd is not null
+            || changes.StartOffset is not null
+            || changes.IsLooped is not null;
+
+        // A clip with no <Loop> can still be renamed, moved or deactivated; its loop is not invented.
+        var loop = wantsLoop ? Required(clip, "Loop", "its loop") : _xml.Find(clip, "Loop");
         var oldStart = _xml.NumberOf(clip, "CurrentStart");
 
         var start = changes.Start ?? oldStart;
         var end = changes.End ?? _xml.NumberOf(clip, "CurrentEnd");
-        var loopStart = changes.LoopStart ?? _xml.NumberOf(loop, "LoopStart");
-        var loopEnd = changes.LoopEnd ?? _xml.NumberOf(loop, "LoopEnd");
+        var loopStart = changes.LoopStart ?? (loop is null ? 0 : _xml.NumberOf(loop, "LoopStart"));
+        var loopEnd = changes.LoopEnd ?? (loop is null ? 0 : _xml.NumberOf(loop, "LoopEnd"));
 
         foreach (
             var (value, name) in new (double?, string)[]
@@ -166,14 +181,46 @@ public sealed partial class LiveSetEditor
             Whole(clip, "Color", changes.Color),
             Real(clip, "CurrentStart", changes.Start),
             Real(clip, "CurrentEnd", changes.End),
-            Real(loop, "LoopStart", changes.LoopStart),
-            Real(loop, "LoopEnd", changes.LoopEnd),
-            Real(loop, "StartRelative", changes.StartOffset),
-            Flag(loop, "LoopOn", changes.IsLooped),
+            loop is null ? null : Real(loop, "LoopStart", changes.LoopStart),
+            loop is null ? null : Real(loop, "LoopEnd", changes.LoopEnd),
+            loop is null ? null : Real(loop, "StartRelative", changes.StartOffset),
+            loop is null ? null : Flag(loop, "LoopOn", changes.IsLooped),
             Flag(clip, "Disabled", changes.IsDisabled),
             TimeFollowsStart(clip, changes.Start, oldStart),
         ]);
     }
+
+    /// <summary>
+    /// The clip's <c>Fades</c> when <paramref name="changes"/> sets a fade or crossfade, which the clip
+    /// must then have in full; null when it sets none. A clip without them is refused rather than given
+    /// XML it never had.
+    /// </summary>
+    private XmlNode? FadesFor(XmlNode clip, ClipChanges changes)
+    {
+        (string Name, bool Wanted)[] fields =
+        [
+            ("FadeInLength", changes.FadeInLength is not null),
+            ("FadeOutLength", changes.FadeOutLength is not null),
+            ("CrossfadeInState", changes.CrossfadeIn is not null),
+        ];
+
+        if (!fields.Any(f => f.Wanted))
+            return null;
+
+        var fades = Required(clip, "Fades", "a fade or crossfade");
+
+        foreach (var (name, _) in fields.Where(f => f.Wanted))
+            Required(fades, name, "a fade or crossfade");
+
+        return fades;
+    }
+
+    /// <summary>The element at <paramref name="path"/>, or a refusal saying the clip lacks it.</summary>
+    private XmlNode Required(XmlNode from, string path, string what) =>
+        _xml.Find(from, path)
+        ?? throw new InvalidOperationException(
+            $"The clip has no <{path}>, so {what} cannot be changed: AbleKit does not add elements to a clip that lacks them."
+        );
 
     /// <summary>An arrangement clip repeats its start as the <c>Time</c> of its element, which Live keeps in step.</summary>
     private Splice? TimeFollowsStart(XmlNode clip, double? newStart, double oldStart) =>
