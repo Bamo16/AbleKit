@@ -768,3 +768,82 @@ override AbleKit.Sets.MidiClipChanges.GetHashCode() -> int
 override AbleKit.Sets.MidiClipChanges.ToString() -> string!
 static AbleKit.Sets.MidiClipChanges.operator !=(AbleKit.Sets.MidiClipChanges? left, AbleKit.Sets.MidiClipChanges? right) -> bool
 static AbleKit.Sets.MidiClipChanges.operator ==(AbleKit.Sets.MidiClipChanges? left, AbleKit.Sets.MidiClipChanges? right) -> bool
+AbleKit.Sets.AutomationCurve
+AbleKit.Sets.AutomationCurve.AutomationCurve() -> void
+AbleKit.Sets.AutomationCurve.AutomationCurve(double X1, double Y1, double X2, double Y2) -> void
+AbleKit.Sets.AutomationCurve.Deconstruct(out double X1, out double Y1, out double X2, out double Y2) -> void
+AbleKit.Sets.AutomationCurve.Equals(AbleKit.Sets.AutomationCurve other) -> bool
+AbleKit.Sets.AutomationCurve.X1.get -> double
+AbleKit.Sets.AutomationCurve.X1.init -> void
+AbleKit.Sets.AutomationCurve.X2.get -> double
+AbleKit.Sets.AutomationCurve.X2.init -> void
+AbleKit.Sets.AutomationCurve.Y1.get -> double
+AbleKit.Sets.AutomationCurve.Y1.init -> void
+AbleKit.Sets.AutomationCurve.Y2.get -> double
+AbleKit.Sets.AutomationCurve.Y2.init -> void
+AbleKit.Sets.AutomationPoint
+AbleKit.Sets.AutomationPoint.AutomationPoint() -> void
+AbleKit.Sets.AutomationPoint.AutomationPoint(double Beat, double Value, AbleKit.Sets.AutomationCurve? Curve = null) -> void
+AbleKit.Sets.AutomationPoint.Beat.get -> double
+AbleKit.Sets.AutomationPoint.Beat.init -> void
+AbleKit.Sets.AutomationPoint.Curve.get -> AbleKit.Sets.AutomationCurve?
+AbleKit.Sets.AutomationPoint.Curve.init -> void
+AbleKit.Sets.AutomationPoint.Deconstruct(out double Beat, out double Value, out AbleKit.Sets.AutomationCurve? Curve) -> void
+AbleKit.Sets.AutomationPoint.Equals(AbleKit.Sets.AutomationPoint other) -> bool
+AbleKit.Sets.AutomationPoint.Value.get -> double
+AbleKit.Sets.AutomationPoint.Value.init -> void
+AbleKit.Sets.ClipReference
+AbleKit.Sets.ClipReference.ClipId.get -> int
+AbleKit.Sets.ClipReference.ClipId.init -> void
+AbleKit.Sets.ClipReference.ClipReference() -> void
+AbleKit.Sets.ClipReference.ClipReference(int TrackId, int ClipId) -> void
+AbleKit.Sets.ClipReference.Deconstruct(out int TrackId, out int ClipId) -> void
+AbleKit.Sets.ClipReference.Equals(AbleKit.Sets.ClipReference other) -> bool
+AbleKit.Sets.ClipReference.TrackId.get -> int
+AbleKit.Sets.ClipReference.TrackId.init -> void
+AbleKit.Sets.LiveSet.HasCurvedTempo.get -> bool
+AbleKit.Sets.LiveSet.HasCurvedTempo.init -> void
+AbleKit.Sets.LiveSet.TempoLeader.get -> AbleKit.Sets.ClipReference?
+AbleKit.Sets.LiveSetEditor.ReplacePanAutomation(int trackId, AbleKit.Sets.MixerControl! pan) -> void
+AbleKit.Sets.LiveSetEditor.ReplaceSendAutomation(int trackId, int sendIndex, AbleKit.Sets.MixerControl! send) -> void
+AbleKit.Sets.LiveSetEditor.ReplaceTempoChanges(System.Collections.Generic.IReadOnlyList<AbleKit.Sets.TempoChange>! changes) -> void
+AbleKit.Sets.LiveSetEditor.ReplaceTimeSignatureChanges(System.Collections.Generic.IReadOnlyList<AbleKit.Analysis.TimeSignature>! changes) -> void
+AbleKit.Sets.LiveSetEditor.ReplaceVolumeAutomation(int trackId, AbleKit.Sets.MixerControl! volume) -> void
+AbleKit.Sets.MixerControl
+AbleKit.Sets.MixerControl.<Clone>$() -> AbleKit.Sets.MixerControl!
+AbleKit.Sets.MixerControl.Deconstruct(out double Value, out System.Collections.Generic.IReadOnlyList<AbleKit.Sets.AutomationPoint>! Points) -> void
+AbleKit.Sets.MixerControl.Equals(AbleKit.Sets.MixerControl? other) -> bool
+AbleKit.Sets.MixerControl.MixerControl(double Value, System.Collections.Generic.IReadOnlyList<AbleKit.Sets.AutomationPoint>! Points) -> void
+AbleKit.Sets.MixerControl.MixerControl(double value) -> void
+AbleKit.Sets.MixerControl.Points.get -> System.Collections.Generic.IReadOnlyList<AbleKit.Sets.AutomationPoint>!
+AbleKit.Sets.MixerControl.Points.init -> void
+AbleKit.Sets.MixerControl.Value.get -> double
+AbleKit.Sets.MixerControl.Value.init -> void
+AbleKit.Sets.SetAudioClip.IsTempoLeader.get -> bool
+AbleKit.Sets.SetAudioClip.IsTempoLeader.init -> void
+AbleKit.Sets.SetTrack.Pan.get -> AbleKit.Sets.MixerControl!
+AbleKit.Sets.SetTrack.Pan.init -> void
+AbleKit.Sets.SetTrack.Sends.get -> System.Collections.Generic.IReadOnlyList<AbleKit.Sets.MixerControl!>!
+AbleKit.Sets.SetTrack.Sends.init -> void
+AbleKit.Sets.SetTrack.Volume.get -> AbleKit.Sets.MixerControl!
+AbleKit.Sets.SetTrack.Volume.init -> void
+override AbleKit.Sets.AutomationCurve.GetHashCode() -> int
+override AbleKit.Sets.AutomationPoint.GetHashCode() -> int
+override AbleKit.Sets.ClipReference.GetHashCode() -> int
+override AbleKit.Sets.MixerControl.Equals(object? obj) -> bool
+override AbleKit.Sets.MixerControl.GetHashCode() -> int
+override AbleKit.Sets.MixerControl.ToString() -> string!
+static AbleKit.Sets.AutomationCurve.operator !=(AbleKit.Sets.AutomationCurve left, AbleKit.Sets.AutomationCurve right) -> bool
+static AbleKit.Sets.AutomationCurve.operator ==(AbleKit.Sets.AutomationCurve left, AbleKit.Sets.AutomationCurve right) -> bool
+static AbleKit.Sets.AutomationPoint.operator !=(AbleKit.Sets.AutomationPoint left, AbleKit.Sets.AutomationPoint right) -> bool
+static AbleKit.Sets.AutomationPoint.operator ==(AbleKit.Sets.AutomationPoint left, AbleKit.Sets.AutomationPoint right) -> bool
+static AbleKit.Sets.ClipReference.operator !=(AbleKit.Sets.ClipReference left, AbleKit.Sets.ClipReference right) -> bool
+static AbleKit.Sets.ClipReference.operator ==(AbleKit.Sets.ClipReference left, AbleKit.Sets.ClipReference right) -> bool
+static AbleKit.Sets.MixerControl.operator !=(AbleKit.Sets.MixerControl? left, AbleKit.Sets.MixerControl? right) -> bool
+static AbleKit.Sets.MixerControl.operator ==(AbleKit.Sets.MixerControl? left, AbleKit.Sets.MixerControl? right) -> bool
+~override AbleKit.Sets.AutomationCurve.Equals(object obj) -> bool
+~override AbleKit.Sets.AutomationCurve.ToString() -> string
+~override AbleKit.Sets.AutomationPoint.Equals(object obj) -> bool
+~override AbleKit.Sets.AutomationPoint.ToString() -> string
+~override AbleKit.Sets.ClipReference.Equals(object obj) -> bool
+~override AbleKit.Sets.ClipReference.ToString() -> string

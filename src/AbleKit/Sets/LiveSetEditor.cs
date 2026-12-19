@@ -18,8 +18,10 @@ namespace AbleKit.Sets;
 /// </para>
 /// <para>
 /// The edits cover a clip's warp, position, loop, gain, pitch, name, color and sample; a track's
-/// delay, switch, name and color, and moving, deleting and duplicating it; locators; and the opening
-/// tempo. Nothing else can be changed. A new value is checked against what Live writes, but that Live
+/// delay, switch, name and color, and moving, deleting and duplicating it; locators; the opening tempo
+/// and time signature and the lists of changes after them; and the volume, pan and sends of tracks with
+/// their automation. While a clip leads the set's tempo (<see cref="LiveSet.TempoLeader"/>), the tempo
+/// cannot be edited and neither can that clip be moved, rewarped or removed. Nothing else can be changed. A new value is checked against what Live writes, but that Live
 /// opens the result is not proved: keep the backup <see cref="Save"/> makes.
 /// </para>
 /// <para>
@@ -132,10 +134,13 @@ public sealed partial class LiveSetEditor
     /// opening stay as they are.
     /// </summary>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="bpm"/> is outside Live's range.</exception>
+    /// <exception cref="InvalidOperationException">A clip leads the set's tempo (<see cref="LiveSet.TempoLeader"/>).</exception>
     public void SetTempo(double bpm)
     {
         if (!(bpm is >= 20 and <= 999))
             throw new ArgumentOutOfRangeException(nameof(bpm), bpm, "must be from 20 to 999");
+
+        RefuseWhileLed("tempo edits");
 
         var main = _xml.Need(LiveSetNode(), "MainTrack");
         var tempo = _xml.Need(main, "DeviceChain/Mixer/Tempo");

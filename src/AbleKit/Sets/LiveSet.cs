@@ -6,7 +6,7 @@ namespace AbleKit.Sets;
 /// <summary>
 /// What is inside a Live set (<c>.als</c>): its tempo and time signature, locators, tracks and
 /// clips. It covers the part of the format a reader needs and will not grow to all of it: devices,
-/// automation other than the main track's tempo and time signature, MIDI notes, scenes and the rest
+/// automation other than the main track's tempo and time signature and the volume, pan and sends of tracks, MIDI notes, scenes and the rest
 /// are left out. Read one with <see cref="Read"/>.
 /// </summary>
 /// <remarks>
@@ -35,10 +35,29 @@ public sealed record LiveSet
     public IReadOnlyList<TempoChange> TempoChanges { get; init; } = [];
 
     /// <summary>
+    /// Whether the tempo automation holds curved ramps. <see cref="TempoChanges"/> reads them as straight
+    /// lines, and <see cref="LiveSetEditor.ReplaceTempoChanges"/> refuses to change a set that has them.
+    /// </summary>
+    public bool HasCurvedTempo { get; init; }
+
+    /// <summary>
     /// The time signature changes along the arrangement, in order, after the opening
     /// <see cref="TimeSignature"/>; each one's <see cref="TimeSignature.Time"/> is its beat.
     /// </summary>
     public IReadOnlyList<TimeSignature> TimeSignatureChanges { get; init; } = [];
+
+    /// <summary>
+    /// The audio clip the set's tempo follows (the Leader), or null when none does. While there is one,
+    /// Live writes the tempo curve itself, and <see cref="LiveSetEditor"/> refuses to edit the tempo or
+    /// to move, rewarp or remove that clip.
+    /// </summary>
+    public ClipReference? TempoLeader =>
+        Tracks
+            .SelectMany(t =>
+                t.AudioClips.Where(c => c.IsTempoLeader).Select(c => new ClipReference(t.Id, c.Id))
+            )
+            .Select(r => (ClipReference?)r)
+            .FirstOrDefault();
 
     /// <summary>The locators, in file order.</summary>
     public IReadOnlyList<SetLocator> Locators { get; init; } = [];

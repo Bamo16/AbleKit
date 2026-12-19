@@ -354,9 +354,11 @@ purpose**, with the reason, or **not yet**, which is listed in
 |---|---|---|---|
 | Program and file version that wrote the set | yes | no | out on purpose: Live's own stamp |
 | Opening tempo | yes | `SetTempo` | |
-| Tempo changes along the arrangement | yes | no | not yet |
+| Tempo changes along the arrangement (jumps and straight ramps) | yes | `ReplaceTempoChanges`, the whole list | curved ramps: a set that has them is reported (`HasCurvedTempo`) and refused, never flattened |
+| The clip the tempo follows (the Leader) | yes (`LiveSet.TempoLeader`) | no | while there is one, tempo edits and moving, rewarping, overwriting or removing it are refused; turning it off is not planned yet |
 | Opening time signature | yes | `SetTimeSignature` | |
-| Time signature changes along the arrangement | yes | no | not yet |
+| Time signature changes along the arrangement | yes | `ReplaceTimeSignatureChanges`, the whole list | |
+| Track volume, pan and sends, with their automation ([units and ranges](docs/set-mixer-automation.md)) | yes | `ReplaceVolumeAutomation`, `ReplacePanAutomation`, `ReplaceSendAutomation` | main track's volume and pan: not yet |
 | Locators | yes | `AddLocator`, `EditLocator`, `RemoveLocator` | |
 | Audio, MIDI tracks: name, color, on/off, delay | yes | `EditTrack` | |
 | Audio, MIDI tracks: add (empty, named, colored, in a group or not), move, remove, duplicate (with or without clips) | yes | `AddTrack`, `MoveTrack`, `RemoveTrack`, `DuplicateTrack` | |
@@ -378,7 +380,7 @@ purpose**, with the reason, or **not yet**, which is listed in
 | MIDI notes: per-note expression, probability, velocity range | no | no | out on purpose |
 | Settings inside devices, the devices themselves | no | no | out on purpose: no model of them is kept; a device travels whole when a track is duplicated |
 | Take lanes and grooves | no | no | out on purpose |
-| Scenes, automation other than the main track's tempo and time signature, mixer values | no | no | not yet |
+| Scenes, automation other than the main track's tempo and time signature and tracks' volume, pan and sends, other mixer values | no | no | not yet |
 | `MemorizedFirstClipName` | no | no | out on purpose: in real sets it often differs from the first clip's name, so Live does not keep the two in step |
 | Sample references in many sets at once | yes (`LiveSets.Using`) | `LiveSets.Relink`, which changes only the sample's paths | |
 

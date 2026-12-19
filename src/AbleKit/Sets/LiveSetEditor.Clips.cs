@@ -30,11 +30,16 @@ public sealed partial class LiveSetEditor
     /// </exception>
     /// <exception cref="InvalidOperationException">
     /// The clip has no <c>Fades</c> and a fade or crossfade is set, or the clip overlaps on the
-    /// arrangement and a clip it overwrites cannot be cut (see <see cref="AddMidiClip"/>).
+    /// arrangement and a clip it overwrites cannot be cut (see <see cref="AddMidiClip"/>), or the clip
+    /// leads the set's tempo (<see cref="LiveSet.TempoLeader"/>) and its start, end, loop, start offset,
+    /// Loop, disabled switch, warp switch, mode or markers are changed, or it would overwrite that clip.
     /// </exception>
     public ClipEditResult EditClip(int trackId, int clipId, ClipChanges changes)
     {
         var clip = AudioClip(trackId, clipId);
+
+        if (MovesOrRewarps(changes))
+            RefuseLeader(clip, "moved, resized, looped differently or rewarped");
 
         if (!(IsArrangement(clip) && (changes.Start is not null || changes.End is not null)))
         {
@@ -50,6 +55,22 @@ public sealed partial class LiveSetEditor
             changes.CrossfadeIn is not null
         );
     }
+
+    /// <summary>Whether the changes alter where the clip is, what it plays or how it is warped: what a Leader's tempo curve was written for.</summary>
+    private static bool MovesOrRewarps(ClipChanges c) =>
+        c.Start is not null
+        || c.End is not null
+        || c.LoopStart is not null
+        || c.LoopEnd is not null
+        || c.StartOffset is not null
+        || c.IsLooped is not null
+        || c.IsDisabled is not null
+        || c.OutMarker is not null
+        || c.HiddenLoopStart is not null
+        || c.HiddenLoopEnd is not null
+        || c.IsWarped is not null
+        || c.WarpMode is not null
+        || c.Markers is not null;
 
     private static List<Splice?> AudioPatches(SetXml xml, XmlNode clip, ClipChanges changes)
     {
@@ -320,6 +341,9 @@ public sealed partial class LiveSetEditor
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(frames);
 
         var clip = AudioClip(trackId, clipId);
+
+        RefuseLeader(clip, "given another sample");
+
         var info = new FileInfo(audioFile);
 
         if (!info.Exists)

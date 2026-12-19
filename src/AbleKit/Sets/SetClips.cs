@@ -96,6 +96,12 @@ public sealed record SetAudioClip
     public required bool IsDisabled { get; init; }
 
     /// <summary>
+    /// Whether the set's tempo follows this clip (Live's <c>IsSongTempoLeader</c>): the Leader. See
+    /// <see cref="LiveSet.TempoLeader"/>.
+    /// </summary>
+    public bool IsTempoLeader { get; init; }
+
+    /// <summary>
     /// The clip's warp: the switch, the mode with its settings, and the markers, the last of them the
     /// hidden one Live keeps 1/32 beat past the last visible marker, as in an analysis file. The marker
     /// ids are the ones the set holds. <see cref="Warp.NextMarkerId"/> is null: a set does not store it.

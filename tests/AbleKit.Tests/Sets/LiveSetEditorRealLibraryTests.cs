@@ -362,14 +362,17 @@ public sealed partial class LiveSetEditorRealLibraryTests
                     {
                         Id = id,
                         AudioClips = [],
+                        Sends = [],
                         MidiClips = [],
                     },
                     copy with
                     {
                         AudioClips = [],
+                        Sends = [],
                         MidiClips = [],
                     }
                 );
+                Assert.True(original.Sends.SequenceEqual(copy.Sends));
                 Assert.Equal(withClips ? original.AudioClips.Count : 0, copy.AudioClips.Count);
                 Assert.Equal(withClips ? original.MidiClips.Count : 0, copy.MidiClips.Count);
                 Assert.Equal(

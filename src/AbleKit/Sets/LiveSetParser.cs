@@ -102,6 +102,7 @@ internal static class LiveSetParser
                 0,
                 signatureAt >= 0 ? signatureEvents[signatureAt].Value : Number(signature, "Manual")
             ),
+            HasCurvedTempo = tempoEvents.Any(e => e.Curve is not null),
             TempoChanges =
             [
                 .. tempoEvents.Skip(tempoAt + 1).Select(e => new TempoChange(e.Beat, e.Value)),
@@ -129,6 +130,7 @@ internal static class LiveSetParser
     private static SetTrack ReadTrack(XElement track)
     {
         var (audio, midi) = Clips(track);
+        var mixer = Need(track, "DeviceChain/Mixer");
 
         return new()
         {
@@ -151,6 +153,16 @@ internal static class LiveSetParser
                     ? DelayUnit.Samples
                     : DelayUnit.Milliseconds
             ),
+            Volume = mixer.Element("Volume") is { } volume ? Control(track, volume) : new(1),
+            Pan = Control(track, mixer.Element("Pan")),
+            Sends =
+            [
+                .. mixer
+                    .Element("Sends")
+                    ?.Elements("TrackSendHolder")
+                    .Select(holder => Control(track, Need(holder, "Send")))
+                    ?? [],
+            ],
             AudioClips = audio,
             MidiClips = midi,
         };
@@ -243,6 +255,7 @@ internal static class LiveSetParser
             CrossfadeIn = fades is not null && Optional(fades, "CrossfadeInState", 0) is not 0,
             IsLooped = Boolean(loop, "LoopOn"),
             IsDisabled = Boolean(clip, "Disabled"),
+            IsTempoLeader = Optional(clip, "IsSongTempoLeader", false),
             Warp = ReadWarp(clip),
             Gain = Number(clip, "SampleVolume"),
             PitchCoarse = Integer(clip, "PitchCoarse"),
@@ -308,7 +321,7 @@ internal static class LiveSetParser
     /// The events of the main track's envelope that automates <paramref name="parameter"/>, in time
     /// order; none when it is not automated.
     /// </summary>
-    private static List<(double Beat, double Value)> Events(XElement main, XElement parameter)
+    private static List<AutomationPoint> Events(XElement main, XElement parameter)
     {
         var target = Attribute(Need(parameter, "AutomationTarget"), "Id");
 
@@ -330,9 +343,35 @@ internal static class LiveSetParser
                 .SelectMany(envelope =>
                     envelope.Element("Automation")?.Element("Events")?.Elements() ?? []
                 )
-                .Select(e => (Beat: Real(e, "Time"), Value: Real(e, "Value")))
+                .Select(e => new AutomationPoint(Real(e, "Time"), Real(e, "Value"), Curve(e)))
                 .OrderBy(e => e.Beat),
         ];
+    }
+
+    /// <summary>The bend an event carries, or null when it has none.</summary>
+    private static AutomationCurve? Curve(XElement e) =>
+        e.Attribute("CurveControl1X") is null
+            ? null
+            : new(
+                Real(e, "CurveControl1X"),
+                Real(e, "CurveControl1Y"),
+                Real(e, "CurveControl2X"),
+                Real(e, "CurveControl2Y")
+            );
+
+    /// <summary>A mixer control's value at the start and the points after it.</summary>
+    private static MixerControl Control(XElement track, XElement? parameter)
+    {
+        if (parameter is null)
+            return new(0);
+
+        var events = Events(track, parameter);
+        var at = events.FindLastIndex(e => e.Beat <= 0);
+
+        return new(
+            at >= 0 ? events[at].Value : Number(parameter, "Manual"),
+            [.. events.Skip(at + 1)]
+        );
     }
 
     /// <summary>Live codes a time signature as the numerator less one, plus 99 per halving of the denominator.</summary>

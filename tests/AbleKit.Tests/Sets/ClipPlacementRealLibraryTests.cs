@@ -63,7 +63,9 @@ public sealed class ClipPlacementRealLibraryTests
 
         // Audio tracks: one with several clips, one with none.
         var busy = original
-            .Set.Tracks.Where(t => t.Kind is TrackKind.Audio)
+            .Set.Tracks.Where(t =>
+                t.Kind is TrackKind.Audio && !t.AudioClips.Any(c => c.IsTempoLeader)
+            )
             .Select(t =>
                 (
                     Track: t,
@@ -98,7 +100,9 @@ public sealed class ClipPlacementRealLibraryTests
             ClipInvariants.Hold(editor);
 
             var other = original.Set.Tracks.FirstOrDefault(t =>
-                t.Kind is TrackKind.Audio && t.Id != track
+                t.Kind is TrackKind.Audio
+                && t.Id != track
+                && !t.AudioClips.Any(c => c.IsTempoLeader)
             );
 
             if (other is not null)

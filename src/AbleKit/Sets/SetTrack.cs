@@ -61,6 +61,18 @@ public sealed record SetTrack
     /// <summary>The track's delay.</summary>
     public required TrackDelay Delay { get; init; }
 
+    /// <summary>The track's volume, a gain factor (1 is 0 dB), and its automation; see docs/set-mixer-automation.md.</summary>
+    public MixerControl Volume { get; init; } = new(1);
+
+    /// <summary>The track's pan, from -1 (left) to 1 (right), and its automation.</summary>
+    public MixerControl Pan { get; init; } = new(0);
+
+    /// <summary>
+    /// The track's sends, a gain factor each (1 is 0 dB), in the order of the return tracks they go to:
+    /// the first is the send to the first return track. Empty for a track without sends.
+    /// </summary>
+    public IReadOnlyList<MixerControl> Sends { get; init; } = [];
+
     /// <summary>
     /// The audio clips in the track, arrangement clips and session clips both, in file order. Clips
     /// in take lanes are not read.

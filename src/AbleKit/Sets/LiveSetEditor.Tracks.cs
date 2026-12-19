@@ -227,6 +227,11 @@ public sealed partial class LiveSetEditor
 
         Plain(track, "deleted");
 
+        if (Descendants(track).Any(n => n.Name is "AudioClip" && IsLeader(n)))
+            throw new InvalidOperationException(
+                $"Track {trackId} holds the clip that leads the set's tempo, so it cannot be deleted: the tempo curve Live wrote would no longer fit it. Nothing was changed."
+            );
+
         if (GroupOf(track) is var group and >= 0 && tracks.Count(t => GroupOf(t) == group) is 1)
             throw LastInGroup(tracks, group, "deleted from");
 
@@ -322,6 +327,18 @@ public sealed partial class LiveSetEditor
                 )
                     inner.Add(new(node.Start, node.End, "<Value />"));
             }
+        }
+
+        // Only one clip leads the tempo, and it is not in the copy.
+        foreach (var node in Descendants(part.Root))
+        {
+            if (
+                node is { Name: "IsSongTempoLeader" }
+                && part.AttributeSpan(node, "Value") is var (from, to)
+                && part.Attribute(node, "Value") == "true"
+                && inner.All(s => s.End <= from || s.Start >= to)
+            )
+                inner.Add(new(from, to, "false"));
         }
 
         copy = SetXml.Apply(copy, inner);

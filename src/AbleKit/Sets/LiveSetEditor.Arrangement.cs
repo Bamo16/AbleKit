@@ -165,6 +165,10 @@ public sealed partial class LiveSetEditor
         if (copy.Text.Has("Fades/CrossfadeInState"))
             copy.Text.Set("Fades/CrossfadeInState", "0");
 
+        // Only one clip leads the tempo, and it is not the copy.
+        if (IsLeader(copy))
+            copy.Text.Set("IsSongTempoLeader", "false");
+
         SetBounds(copy, start, start + (source.End - source.Start));
 
         return Land(run, to, copy);
@@ -217,6 +221,9 @@ public sealed partial class LiveSetEditor
 
             var from = LaneOf(run, move.TrackId);
             var clip = Find(from, move.ClipId);
+
+            RefuseLeader(clip, "moved");
+
             var to =
                 move.ToTrackId is { } other && other != move.TrackId ? LaneOf(run, other) : from;
 
@@ -285,7 +292,10 @@ public sealed partial class LiveSetEditor
         var run = new Run();
         var lane = LaneOf(run, trackId);
 
-        lane.Entries.Remove(Find(lane, clipId));
+        var clip = Find(lane, clipId);
+
+        RefuseLeader(clip, "removed");
+        lane.Entries.Remove(clip);
         Finish(run);
     }
 
@@ -591,6 +601,8 @@ public sealed partial class LiveSetEditor
         {
             if (skip.Contains(clip) || clip.End <= from + Tolerance || clip.Start >= to - Tolerance)
                 continue;
+
+            RefuseLeader(clip, "overwritten");
 
             run.Hits.TryAdd(clip.Origin ?? clip, (lane, clip.Start, clip.End));
 

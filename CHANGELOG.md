@@ -15,6 +15,13 @@ All notable changes to AbleKit are listed here, following
 - **Breaking: `EditClip` and `EditMidiClip` return a `ClipEditResult`** instead of nothing. A clip given
   a new `Start` or `End` overwrites what it lands on, as [ADR 0002](docs/adr/0002-clips-overwrite-what-they-land-on.md)
   says, and the result lists the clips it trimmed, split or removed.
+- **While a clip leads the tempo, `SetTempo` and `ReplaceTempoChanges` throw `InvalidOperationException`**, and so
+  does every edit that would stop the tempo curve fitting the Leader: `EditClip` changing its start, end,
+  loop, start offset, Loop, disabled, warp switch, mode or markers; `MoveClip`, `MoveClips`, `RemoveClip`
+  and `RemoveTrack` of it; `ReplaceClipSample`; and any edit that puts another clip over it
+  (`AddAudioClip`, `AddMidiClip`, `DuplicateClip`, `MoveClip(s)`, `EditClip` and `EditMidiClip` with a new
+  start or end), since that would overwrite it. A copy made by `DuplicateClip` or `DuplicateTrack` is not a
+  Leader. Turning a Leader off is not supported.
 
 ### Added
 
@@ -45,6 +52,19 @@ All notable changes to AbleKit are listed here, following
   `MoveTrack` now work on tracks in a group. The last track of a group is not removed or moved out
   (it throws): an empty group is not something this library has seen Live write. Creating, moving and
   removing a group, and return tracks, stay refused.
+- **Tempo and time signature changes**: `LiveSetEditor.ReplaceTempoChanges` and
+  `ReplaceTimeSignatureChanges` replace the whole list after the opening value, which stays. The main
+  track's manual value is set to agree with the opening event, and a list equal to the set's changes
+  nothing. Tempo changes are jumps and straight ramps; `LiveSet.HasCurvedTempo` reports a set with
+  curved ramps, and `ReplaceTempoChanges` refuses it rather than flatten them.
+- **Volume, pan and sends**: `SetTrack` reads `Volume`, `Pan` and `Sends` as a `MixerControl` (the value at
+  the start and the `AutomationPoint`s after it, with their curves), and `ReplaceVolumeAutomation`,
+  `ReplacePanAutomation` and `ReplaceSendAutomation` replace a control and its automation. Values are
+  checked against the range the control states for itself. The units and ranges are in
+  `docs/set-mixer-automation.md`. No real set had volume or pan automation, so those lanes are written like
+  the send lanes of Live's own demo songs.
+- **The tempo Leader**: `SetAudioClip.IsTempoLeader` and `LiveSet.TempoLeader` report the clip the
+  set's tempo follows.
 - The README section "What AbleKit does with sets, and what it doesn't".
 
 ## [0.1.0-preview.6] - 2026-12-17
