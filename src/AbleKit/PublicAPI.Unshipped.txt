@@ -827,9 +827,22 @@ AbleKit.Sets.ClipReference.Deconstruct(out int TrackId, out int ClipId) -> void
 AbleKit.Sets.ClipReference.Equals(AbleKit.Sets.ClipReference other) -> bool
 AbleKit.Sets.ClipReference.TrackId.get -> int
 AbleKit.Sets.ClipReference.TrackId.init -> void
+AbleKit.Sets.LivePreset
+AbleKit.Sets.LivePreset.<Clone>$() -> AbleKit.Sets.LivePreset!
+AbleKit.Sets.LivePreset.Deconstruct(out string! Name, out string! Path, out string! Install) -> void
+AbleKit.Sets.LivePreset.Equals(AbleKit.Sets.LivePreset? other) -> bool
+AbleKit.Sets.LivePreset.Install.get -> string!
+AbleKit.Sets.LivePreset.Install.init -> void
+AbleKit.Sets.LivePreset.LivePreset(string! Name, string! Path, string! Install) -> void
+AbleKit.Sets.LivePreset.Name.get -> string!
+AbleKit.Sets.LivePreset.Name.init -> void
+AbleKit.Sets.LivePreset.Path.get -> string!
+AbleKit.Sets.LivePreset.Path.init -> void
+AbleKit.Sets.LivePresets
 AbleKit.Sets.LiveSet.HasCurvedTempo.get -> bool
 AbleKit.Sets.LiveSet.HasCurvedTempo.init -> void
 AbleKit.Sets.LiveSet.TempoLeader.get -> AbleKit.Sets.ClipReference?
+AbleKit.Sets.LiveSetEditor.AddDevice(int trackId, string! presetPath) -> int
 AbleKit.Sets.LiveSetEditor.ReplacePanAutomation(int trackId, AbleKit.Sets.MixerControl! pan) -> void
 AbleKit.Sets.LiveSetEditor.ReplaceSendAutomation(int trackId, int sendIndex, AbleKit.Sets.MixerControl! send) -> void
 AbleKit.Sets.LiveSetEditor.ReplaceTempoChanges(System.Collections.Generic.IReadOnlyList<AbleKit.Sets.TempoChange>! changes) -> void
@@ -856,6 +869,9 @@ AbleKit.Sets.SetTrack.Volume.init -> void
 override AbleKit.Sets.AutomationCurve.GetHashCode() -> int
 override AbleKit.Sets.AutomationPoint.GetHashCode() -> int
 override AbleKit.Sets.ClipReference.GetHashCode() -> int
+override AbleKit.Sets.LivePreset.Equals(object? obj) -> bool
+override AbleKit.Sets.LivePreset.GetHashCode() -> int
+override AbleKit.Sets.LivePreset.ToString() -> string!
 override AbleKit.Sets.MixerControl.Equals(object? obj) -> bool
 override AbleKit.Sets.MixerControl.GetHashCode() -> int
 override AbleKit.Sets.MixerControl.ToString() -> string!
@@ -865,6 +881,11 @@ static AbleKit.Sets.AutomationPoint.operator !=(AbleKit.Sets.AutomationPoint lef
 static AbleKit.Sets.AutomationPoint.operator ==(AbleKit.Sets.AutomationPoint left, AbleKit.Sets.AutomationPoint right) -> bool
 static AbleKit.Sets.ClipReference.operator !=(AbleKit.Sets.ClipReference left, AbleKit.Sets.ClipReference right) -> bool
 static AbleKit.Sets.ClipReference.operator ==(AbleKit.Sets.ClipReference left, AbleKit.Sets.ClipReference right) -> bool
+static AbleKit.Sets.LivePreset.operator !=(AbleKit.Sets.LivePreset? left, AbleKit.Sets.LivePreset? right) -> bool
+static AbleKit.Sets.LivePreset.operator ==(AbleKit.Sets.LivePreset? left, AbleKit.Sets.LivePreset? right) -> bool
+static AbleKit.Sets.LivePresets.DefaultInstruments() -> System.Collections.Generic.IReadOnlyList<AbleKit.Sets.LivePreset!>!
+static AbleKit.Sets.LivePresets.DefaultInstruments(System.Collections.Generic.IEnumerable<string!>! installs) -> System.Collections.Generic.IReadOnlyList<AbleKit.Sets.LivePreset!>!
+static AbleKit.Sets.LivePresets.Installs() -> System.Collections.Generic.IReadOnlyList<string!>!
 static AbleKit.Sets.MixerControl.operator !=(AbleKit.Sets.MixerControl? left, AbleKit.Sets.MixerControl? right) -> bool
 static AbleKit.Sets.MixerControl.operator ==(AbleKit.Sets.MixerControl? left, AbleKit.Sets.MixerControl? right) -> bool
 ~override AbleKit.Sets.AutomationCurve.Equals(object obj) -> bool

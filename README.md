@@ -372,6 +372,39 @@ you pass `replace: true`, which copies the old file into its `Backup` folder fir
 exist. Afterwards the editor belongs to the new file, and `Save` writes there; the set it was opened
 from is untouched. A set from `Create` or `Parse` has no file until `SaveAs`.
 
+## Give a MIDI track a sound
+
+A new MIDI track plays nothing until it has an instrument. A Live device preset (`.adv`, a gzipped XML
+file) holds a whole device, so `AddDevice` puts one on a track as it is, with fresh pointee ids and the
+next place in the chain; none of the device's settings are modeled. **AbleKit ships no presets.**
+`LivePresets.DefaultInstruments()` finds the ones Live installed (on Windows, under
+`%ProgramData%\Ableton\Live *` and `%ProgramFiles%\Ableton\Live *`; on macOS, under
+`/Applications/Ableton Live *.app`), newest install first. **A preset on disk does not mean your
+edition of Live includes the device**, so check in Live before you rely on one. Racks (`.adg`), drum kits among them, and any file that is not a device preset are
+refused with a message.
+
+```csharp
+using AbleKit.Sets;
+
+var path = @"C:\Music\Ableton\Projects\Song Project\Song.als";
+
+// README example begin
+var drift = LivePresets.DefaultInstruments().First(p => p.Name == "Drift");
+
+var editor = LiveSetEditor.Create();
+var track = editor.AddTrack(TrackKind.Midi, 0, "Lead");
+var clip = editor.AddMidiClip(track, start: 0, end: 4, name: "Four notes").ClipIds[0];
+
+editor.ReplaceMidiNotes(
+    track,
+    clip,
+    [new(60, 0, 1), new(64, 1, 1), new(67, 2, 1), new(72, 3, 1)]
+);
+editor.AddDevice(track, drift.Path);
+editor.SaveAs(path);
+// README example end
+```
+
 ## What AbleKit does with sets, and what it doesn't
 
 Where a thing is not edited, the last column says why: **out on
@@ -408,7 +441,8 @@ purpose**, with the reason, or **not yet**, which is listed in
 | MIDI clip: name, color, position, loop, start offset, Loop, disabled | yes | `EditMidiClip` | |
 | MIDI notes: pitch, start, length, velocity, off velocity, muted | `ReadMidiNotes` | `ReplaceMidiNotes`, the whole list | |
 | MIDI notes: per-note expression, probability, velocity range | no | no | out on purpose: replacing the notes of a clip that uses any of them is refused |
-| Settings inside devices, the devices themselves | no | no | out on purpose: no model of them is kept; a device travels whole when a track is duplicated |
+| Devices: add one from a device preset (`.adv`), such as an instrument; find Live's default instrument presets | no | `AddDevice`, `LivePresets.DefaultInstruments` | AbleKit ships no presets; the device goes in whole, at the end of the chain |
+| Racks (`.adg`, drum kits among them), reading, moving, removing or changing devices and their settings | no | no | out on purpose: no model of them is kept; a device travels whole when a track is duplicated; a rack is refused ([#12 (set features not planned yet)](https://github.com/Bamo16/AbleKit/issues/12) lists what is not planned) |
 | Take lanes and grooves | no | no | out on purpose |
 | Scenes, automation other than the main track's tempo and time signature and tracks' volume, pan and sends, other mixer values | no | no | not yet |
 | `MemorizedFirstClipName` | no | no | out on purpose: in real sets it often differs from the first clip's name, so Live does not keep the two in step |

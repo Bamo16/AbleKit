@@ -229,7 +229,7 @@ public sealed class CreateAndSaveAsTests : IDisposable
         );
     }
 
-    private static string[] Lines(string text) =>
+    internal static string[] Lines(string text) =>
         text.Split('\n')
             .Select(l => l.Trim())
             .Where(l =>
@@ -240,7 +240,7 @@ public sealed class CreateAndSaveAsTests : IDisposable
             )
             .ToArray();
 
-    private static string Source(string begin, string end, [CallerFilePath] string file = "")
+    internal static string Source(string begin, string end, [CallerFilePath] string file = "")
     {
         var text = File.ReadAllText(file);
         var from = text.IndexOf($"// {begin}", StringComparison.Ordinal);
@@ -250,15 +250,21 @@ public sealed class CreateAndSaveAsTests : IDisposable
     }
 
     /// <summary>The README's example under "Make a Live set from nothing", between its two comment markers.</summary>
-    private static string ReadmeBlock([CallerFilePath] string file = "")
+    internal static string ReadmeBlock(
+        string heading = "## Make a Live set from nothing",
+        [CallerFilePath] string file = ""
+    )
     {
         var readme = File.ReadAllText(
             Path.Combine(Path.GetDirectoryName(file)!, "../../../README.md")
         );
-        var heading = readme.IndexOf("## Make a Live set from nothing", StringComparison.Ordinal);
-        var block = Regex.Match(readme[heading..], "```csharp\n(.*?)```", RegexOptions.Singleline);
+        var at = readme.IndexOf(heading, StringComparison.Ordinal);
 
-        Assert.True(heading >= 0 && block.Success, "the README has no example under its heading");
+        Assert.True(at >= 0, "the README has no such heading");
+
+        var block = Regex.Match(readme[at..], "```csharp\n(.*?)```", RegexOptions.Singleline);
+
+        Assert.True(block.Success, "the README has no example under its heading");
 
         return block.Groups[1].Value;
     }

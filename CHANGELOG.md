@@ -25,6 +25,14 @@ All notable changes to AbleKit are listed here, following
 
 ### Added
 
+- **Instruments from Live's presets** (#9): `LiveSetEditor.AddDevice(trackId, presetPath)` puts the
+  device of a Live device preset (`.adv`) at the end of a track's chain, whole, with every automation and
+  modulation target given a fresh pointee id from `NextPointeeId` and the next place in the chain. A rack
+  (`.adg` or a preset that holds one), a file that is not gzip, and one that is not a device preset are
+  refused with a message that says why. `LivePresets.DefaultInstruments()` finds the default instrument
+  presets of the Live installs on the machine (Windows: `%ProgramData%` and `%ProgramFiles%` under
+  `Ableton\Live *`; macOS: `/Applications/Ableton Live *.app`). AbleKit ships no presets, and a preset on
+  disk does not mean the user's edition of Live includes the device.
 - **New sets**: `LiveSetEditor.Create()` starts from a blank set built into the library (Live 12 Lite's
   default set, written by Live 12.1, with its tracks removed: no tracks, 120 BPM, 4/4), and `SaveAs`
   writes any set to a new path, refusing to replace a file unless `replace: true`.
