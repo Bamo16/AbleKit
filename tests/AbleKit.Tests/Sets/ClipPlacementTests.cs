@@ -176,13 +176,26 @@ public sealed partial class ClipPlacementTests : IDisposable
 
             var xml = editor.ToXml();
 
+            // The folder holds no "Ableton Project Info", so it is not a project: Live finds a type 1 path.
             Assert.Matches(
-                "<RelativePathType Value=\"3\" />\\s*<RelativePath Value=\"Samples/Kick.wav\" />",
+                "<RelativePathType Value=\"1\" />\\s*<RelativePath Value=\"Samples/Kick.wav\" />",
                 xml
             );
             Assert.Matches(
                 $"<RelativePathType Value=\"1\" />\\s*<RelativePath Value=\"../{Regex.Escape(Path.GetFileName(outside))}\" />",
                 xml
+            );
+
+            // In a project folder a sample inside it gets type 3, as Live writes.
+            Directory.CreateDirectory(Path.Combine(_folder, "Ableton Project Info"));
+
+            var project = LiveSetEditor.Open(set);
+
+            project.AddAudioClip(12, inside, 0, 44100, 44100);
+
+            Assert.Matches(
+                "<RelativePathType Value=\"3\" />\\s*<RelativePath Value=\"Samples/Kick.wav\" />",
+                project.ToXml()
             );
 
             // Opened from bytes there is no folder to be relative to.

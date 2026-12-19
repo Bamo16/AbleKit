@@ -38,19 +38,13 @@ public sealed class MixerAutomationTests
     }
 
     [Fact]
-    public void An_events_id_is_kept_where_the_event_stays_and_new_ones_are_above_every_id_in_the_set()
+    public void Events_take_ids_from_the_pointee_counter_when_theirs_are_shared()
     {
         var editor = MixerSet.Editor(MixerSet.WithMixer());
 
         editor.ReplaceVolumeAutomation(11, new(1, [new(8, 1), new(16, 0.5)]));
 
         var xml = editor.ToXml();
-
-        Assert.Contains(
-            "<FloatEvent Id=\"0\" Time=\"-63072000\" Value=\"1\" />",
-            xml,
-            StringComparison.Ordinal
-        );
 
         var ids = System
             .Text.RegularExpressions.Regex.Matches(
@@ -60,9 +54,16 @@ public sealed class MixerAutomationTests
             .Select(m => m.Groups[1].Value)
             .ToList();
 
-        // The fixture's own events all start counting at 0 in each track; the new ones are above the highest.
-        Assert.Contains("<FloatEvent Id=\"6\" Time=\"8\"", xml, StringComparison.Ordinal);
-        Assert.Contains("<FloatEvent Id=\"7\" Time=\"16\"", xml, StringComparison.Ordinal);
+        // The fixture's tracks each number their events from 0, so an id Live would not repeat is shared;
+        // the lane takes fresh ids from the counter that numbers the targets, for all three events.
+        Assert.Contains(
+            "<FloatEvent Id=\"520\" Time=\"-63072000\" Value=\"1\" />",
+            xml,
+            StringComparison.Ordinal
+        );
+        Assert.Contains("<FloatEvent Id=\"521\" Time=\"8\"", xml, StringComparison.Ordinal);
+        Assert.Contains("<FloatEvent Id=\"522\" Time=\"16\"", xml, StringComparison.Ordinal);
+        Assert.Contains("<NextPointeeId Value=\"523\" />", xml, StringComparison.Ordinal);
         Assert.NotEmpty(ids);
     }
 
@@ -92,7 +93,17 @@ public sealed class MixerAutomationTests
         editor.ReplacePanAutomation(11, new(0));
         editor.ReplaceSendAutomation(11, 1, new(0.0003162277571));
 
-        Assert.Equal(original, editor.ToXml());
+        // The counter only moves forward, as Live's does.
+        Assert.Equal(
+            original,
+            editor
+                .ToXml()
+                .Replace(
+                    "<NextPointeeId Value=\"526\" />",
+                    "<NextPointeeId Value=\"520\" />",
+                    StringComparison.Ordinal
+                )
+        );
     }
 
     [Fact]

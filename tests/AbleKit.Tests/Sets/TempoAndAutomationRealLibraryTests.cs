@@ -368,7 +368,7 @@ public sealed class TempoAndAutomationRealLibraryTests
         // Everything the edits touched is an event, a manual value or the envelope they made.
         var (removed, added) = LineDiff.Of(before, editor.ToXml());
         var allowed = new Regex(
-            @"^\s*<(Float|Enum)Event |^\s*<Manual |^\s*<Envelopes />|^\s*</?Envelopes>|^\s*</?AutomationEnvelope[ >]|^\s*</?EnvelopeTarget>|^\s*<PointeeId |^\s*</?Automation>|^\s*</?Events>|^\s*<Events />|^\s*</?AutomationTransformViewState>|^\s*<IsTransformPending |^\s*<TimeAndValueTransforms />"
+            @"^\s*<(Float|Enum)Event |^\s*<NextPointeeId |^\s*<Manual |^\s*<Envelopes />|^\s*</?Envelopes>|^\s*</?AutomationEnvelope[ >]|^\s*</?EnvelopeTarget>|^\s*<PointeeId |^\s*</?Automation>|^\s*</?Events>|^\s*<Events />|^\s*</?AutomationTransformViewState>|^\s*<IsTransformPending |^\s*<TimeAndValueTransforms />"
         );
 
         Assert.All(removed.Concat(added), line => Assert.Matches(allowed, line));

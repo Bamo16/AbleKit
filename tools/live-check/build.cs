@@ -113,7 +113,10 @@ var outsideIfOnly = Audio(Path.Combine(outside, "Outside If Only 24s.flac"));
 var replacement = Audio(Path.Combine(outside, "Outside If Only 24s (replacement).flac"));
 var vocal = Audio(Path.Combine(outside, "Carter Vail - Dirt Man (Vocal - Full).flac"));
 
-// ---------------------------------------------------------------- Set A
+// ---------------------------------------------------------------- Set A and its splits
+// A is everything. A1 keeps the audio and cut edits, A2 the tempo, time signature and mixer
+// automation, A3 the MIDI and devices, so that a crash in A can be put on one of three.
+void BuildA(string name, bool audio, bool midi, bool automation)
 {
     var folder = Path.Combine(root, "A");
     var e = Start(LiveSetEditor.Create(), folder);
@@ -127,124 +130,162 @@ var vocal = Audio(Path.Combine(outside, "Carter Vail - Dirt Man (Vocal - Full).f
     var t5 = e.AddTrack(TrackKind.Midi, 5, "6 Simpler", 19);
     var t6 = e.AddTrack(TrackKind.Audio, 6, "7 Outside, replaced", 5);
 
-    // The unwarped trio: one clip, uncut; a copy with its first 2 s covered; a copy cut in the middle.
-    var original = AddClip(e, t0, ifOnly, 0);
-    var copy1 = e.DuplicateClip(t0, original, 0, t1).ClipIds[0];
-    var copy2 = e.DuplicateClip(t0, original, 0, t2).ClipIds[0];
+    if (audio)
+    {
+        // The unwarped trio: one clip, uncut; a copy with its first 2 s covered; a copy cut in the middle.
+        var original = AddClip(e, t0, ifOnly, 0);
+        var copy1 = e.DuplicateClip(t0, original, 0, t1).ClipIds[0];
+        var copy2 = e.DuplicateClip(t0, original, 0, t2).ClipIds[0];
 
-    Console.WriteLine($"A original {Describe(e, t0)}");
-    AddClip(e, t1, silence, 0);
-    AddClip(e, t2, silence, 16);
-    Console.WriteLine($"A cut start {Describe(e, t1)}");
-    Console.WriteLine($"A split {Describe(e, t2)}");
+        Console.WriteLine($"A original {Describe(e, t0)}");
+        AddClip(e, t1, silence, 0);
+        AddClip(e, t2, silence, 16);
+        Console.WriteLine($"A cut start {Describe(e, t1)}");
+        Console.WriteLine($"A split {Describe(e, t2)}");
 
-    // The warped clip from its .asd, then a second one touching it with a crossfade, then a third.
-    var warped = AddClip(e, t3, dirtMan, 96);
-    var first = e.Set.Tracks.First(t => t.Id == t3).AudioClips.Single();
-    Console.WriteLine(
-        $"A warped (asd) start={first.Start} end={first.End} loop={first.LoopStart}-{first.LoopEnd} looped={first.IsLooped} out={first.OutMarker} warp={first.Warp.IsWarped} markers={first.Warp.Markers.Count}"
-    );
-    e.EditClip(
-        t3,
-        warped,
-        new()
-        {
-            End = 112,
-            FadeInLength = 2,
-            FadeOutLength = 4,
-        }
-    );
-    var second = AddClip(e, t3, dirtMan, 112);
-    e.EditClip(
-        t3,
-        second,
-        new()
-        {
-            End = 128,
-            FadeInLength = 4,
-            CrossfadeIn = true,
-            FadeOutLength = 0,
-        }
-    );
-    var third = AddClip(e, t3, dirtMan, 128);
-    e.EditClip(
-        t3,
-        third,
-        new()
-        {
-            End = 144,
-            IsLooped = false,
-            OutMarker = first.LoopStart + 16,
-            HiddenLoopStart = first.LoopStart + 4,
-            HiddenLoopEnd = first.LoopStart + 12,
-            FadeOutLength = 2,
-        }
-    );
+        // The warped clip from its .asd, then a second one touching it with a crossfade, then a third.
+        var warped = AddClip(e, t3, dirtMan, 96);
+        var first = e.Set.Tracks.First(t => t.Id == t3).AudioClips.Single();
+        Console.WriteLine(
+            $"A warped (asd) start={first.Start} end={first.End} loop={first.LoopStart}-{first.LoopEnd} looped={first.IsLooped} out={first.OutMarker} warp={first.Warp.IsWarped} markers={first.Warp.Markers.Count}"
+        );
+        e.EditClip(
+            t3,
+            warped,
+            new()
+            {
+                End = 112,
+                FadeInLength = 2,
+                FadeOutLength = 4,
+            }
+        );
+        var second = AddClip(e, t3, dirtMan, 112);
+        e.EditClip(
+            t3,
+            second,
+            new()
+            {
+                End = 128,
+                FadeInLength = 4,
+                CrossfadeIn = true,
+                FadeOutLength = 0,
+            }
+        );
+        var third = AddClip(e, t3, dirtMan, 128);
+        e.EditClip(
+            t3,
+            third,
+            new()
+            {
+                End = 144,
+                IsLooped = false,
+                OutMarker = first.LoopStart + 16,
+                HiddenLoopStart = first.LoopStart + 4,
+                HiddenLoopEnd = first.LoopStart + 12,
+                FadeOutLength = 2,
+            }
+        );
+    }
 
-    // MIDI.
-    var chord = e.AddMidiClip(t4, 152, 156, "Chord").ClipIds[0];
-    e.ReplaceMidiNotes(
-        t4,
-        chord,
-        [
-            new(60, 0, 2, 127),
-            new(64, 0, 2, 80),
-            new(67, 0, 2, 30),
-            new(72, 2, 1, 100, IsMuted: true),
-            new(48, -1, 1, 100),
-            new(55, 5, 1, 100),
-        ]
-    );
-    e.AddDevice(t4, drift);
-    e.AddDevice(t4, reverb);
-
-    var keys = e.AddMidiClip(t5, 160, 164, "Keys").ClipIds[0];
-    e.ReplaceMidiNotes(t5, keys, [new(60, 0, 1), new(64, 1, 1), new(67, 2, 1), new(72, 3, 1)]);
-    e.AddDevice(t5, epiano);
-
-    // A sample outside the project folder, then swapped for another.
-    var outClip = AddClip(e, t6, outsideIfOnly, 168);
-    e.ReplaceClipSample(t6, outClip, replacement.File, replacement.Rate, replacement.Frames);
-    e.EditClip(t6, outClip, new() { Name = "Replaced sample" });
-
-    // Mixer automation: volume with a ramp, a step and a curve; pan with a ramp and a step.
-    e.ReplaceVolumeAutomation(
-        t3,
-        new(
-            1,
+    if (midi)
+    {
+        // MIDI.
+        var chord = e.AddMidiClip(t4, 152, 156, "Chord").ClipIds[0];
+        e.ReplaceMidiNotes(
+            t4,
+            chord,
             [
-                new(100, 1),
-                new(108, 0.25),
-                new(116, 0.25),
-                new(116, 1),
-                new(140, 0.1, new AutomationCurve(0.2, 0.9, 0.8, 0.1)),
+                new(60, 0, 2, 127),
+                new(64, 0, 2, 80),
+                new(67, 0, 2, 30),
+                new(72, 2, 1, 100, IsMuted: true),
+                new(48, -1, 1, 100),
+                new(55, 5, 1, 100),
             ]
-        )
-    );
-    e.ReplacePanAutomation(t6, new(-1, [new(176, -1), new(192, 1), new(200, 1), new(200, 0)]));
+        );
+        e.AddDevice(t4, drift);
+        e.AddDevice(t4, reverb);
 
-    // Tempo: hold 120, ramp to 150, hold, jump to 100. Time signature: 3/4, then 6/8.
-    e.ReplaceTempoChanges([new(232, 120), new(264, 150), new(296, 150), new(296, 100)]);
-    e.ReplaceTimeSignatureChanges([new(3, 4, 304), new(6, 8, 316)]);
+        var keys = e.AddMidiClip(t5, 160, 164, "Keys").ClipIds[0];
+        e.ReplaceMidiNotes(t5, keys, [new(60, 0, 1), new(64, 1, 1), new(67, 2, 1), new(72, 3, 1)]);
+        e.AddDevice(t5, epiano);
+    }
 
-    e.AddLocator(0, "A1 tracks 1-3 play one song, no echo");
-    e.AddLocator(4, "A2 track 2 sound starts, in step with 1");
-    e.AddLocator(16, "A3 track 3 silent until 20");
-    e.AddLocator(20, "A4 track 3 back, in step with 1");
-    e.AddLocator(96, "A5 track 4 fades in");
-    e.AddLocator(100, "A6 track 4 volume falls to 108");
-    e.AddLocator(112, "A7 crossfade into clip 2");
-    e.AddLocator(116, "A8 track 4 volume steps up");
-    e.AddLocator(128, "A9 clip 3: Loop off, hidden loop 8-16");
-    e.AddLocator(152, "A10 chord C3 E3 G3, C3 loudest");
-    e.AddLocator(160, "A11 Simpler plays C3 E3 G3 C4");
-    e.AddLocator(168, "A12 track 7 other sample; pan sweeps");
-    e.AddLocator(232, "A13 tempo 120 rises to 150 at 264");
-    e.AddLocator(296, "A14 tempo drops to 100");
-    e.AddLocator(304, "A15 3/4, then 6/8 at 316");
+    if (audio)
+    {
+        // A sample outside the project folder, then swapped for another.
+        var outClip = AddClip(e, t6, outsideIfOnly, 168);
+        e.ReplaceClipSample(t6, outClip, replacement.File, replacement.Rate, replacement.Frames);
+        e.EditClip(t6, outClip, new() { Name = "Replaced sample" });
+    }
 
-    Finish(e, folder, "A", scratch);
+    if (!audio && automation)
+    {
+        AddClip(e, t3, silence, 96);
+        AddClip(e, t6, silence, 168);
+    }
+
+    if (automation)
+    {
+        // Mixer automation: volume with a ramp, a step and a curve; pan with a ramp and a step.
+        e.ReplaceVolumeAutomation(
+            t3,
+            new(
+                1,
+                [
+                    new(100, 1),
+                    new(108, 0.25),
+                    new(116, 0.25),
+                    new(116, 1),
+                    new(140, 0.1, new AutomationCurve(0.2, 0.9, 0.8, 0.1)),
+                ]
+            )
+        );
+        e.ReplacePanAutomation(t6, new(-1, [new(176, -1), new(192, 1), new(200, 1), new(200, 0)]));
+
+        // Tempo: hold 120, ramp to 150, hold, jump to 100. Time signature: 3/4, then 6/8.
+        e.ReplaceTempoChanges([new(232, 120), new(264, 150), new(296, 150), new(296, 100)]);
+        e.ReplaceTimeSignatureChanges([new(3, 4, 304), new(6, 8, 316)]);
+    }
+
+    if (audio)
+    {
+        e.AddLocator(0, "A1 tracks 1-3 play one song, no echo");
+        e.AddLocator(4, "A2 track 2 sound starts, in step with 1");
+        e.AddLocator(16, "A3 track 3 silent until 20");
+        e.AddLocator(20, "A4 track 3 back, in step with 1");
+        e.AddLocator(96, "A5 track 4 fades in");
+        e.AddLocator(112, "A7 crossfade into clip 2");
+        e.AddLocator(128, "A9 clip 3: Loop off, hidden loop 8-16");
+    }
+
+    if (midi)
+    {
+        e.AddLocator(152, "A10 chord C3 E3 G3, C3 loudest");
+        e.AddLocator(160, "A11 Simpler plays C3 E3 G3 C4");
+    }
+
+    if (audio && automation)
+    {
+        e.AddLocator(168, "A12 track 7 other sample; pan sweeps");
+    }
+
+    if (automation)
+    {
+        e.AddLocator(100, "A6 track 4 volume falls to 108");
+        e.AddLocator(116, "A8 track 4 volume steps up");
+        e.AddLocator(232, "A13 tempo 120 rises to 150 at 264");
+        e.AddLocator(296, "A14 tempo drops to 100");
+        e.AddLocator(304, "A15 3/4, then 6/8 at 316");
+    }
+
+    Finish(e, folder, name, scratch);
 }
+
+BuildA("A", audio: true, midi: true, automation: true);
+BuildA("A1", audio: true, midi: false, automation: false);
+BuildA("A2", audio: false, midi: false, automation: true);
+BuildA("A3", audio: false, midi: true, automation: false);
 
 // ---------------------------------------------------------------- Set B
 {
@@ -342,9 +383,9 @@ var vocal = Audio(Path.Combine(outside, "Carter Vail - Dirt Man (Vocal - Full).f
 // ---------------------------------------------------------------- Checks
 var pointee = new Regex("<(?:[\\w.]*Target[s.\\d]*|Pointee) Id=\"(\\d+)\"");
 
-foreach (var name in new[] { "A", "B", "C" })
+foreach (var name in new[] { "A", "A1", "A2", "A3", "B", "C" })
 {
-    var path = Path.Combine(root, name, name + ".als");
+    var path = Path.Combine(root, name.StartsWith('A') ? "A" : name, name + ".als");
     var set = LiveSet.Read(path);
     var xml = LiveSetEditor.Open(path).ToXml();
     var ids = pointee.Matches(xml).Select(m => m.Groups[1].Value).ToList();

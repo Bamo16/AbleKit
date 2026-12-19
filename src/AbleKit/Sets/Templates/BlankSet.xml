@@ -860,7 +860,7 @@
 		<ReturnTracksListWrapper LomId="0" />
 		<ScenesListWrapper LomId="0" />
 		<CuePointsListWrapper LomId="0" />
-		<SelectedDocumentViewInMainWindow Value="1" />
+		<SelectedDocumentViewInMainWindow Value="0" />
 		<Annotation Value="" />
 		<SoloOrPflSavedValue Value="true" />
 		<SoloInPlace Value="true" />

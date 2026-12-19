@@ -41,6 +41,53 @@ public sealed class CreateAndSaveAsTests : IDisposable
     }
 
     [Fact]
+    public void A_created_set_opens_in_the_arrangement_view()
+    {
+        Assert.Contains(
+            "<SelectedDocumentViewInMainWindow Value=\"0\" />",
+            LiveSetEditor.Create().ToXml(),
+            StringComparison.Ordinal
+        );
+    }
+
+    [Fact]
+    public void Automation_events_never_share_an_id_with_each_other_or_with_a_target()
+    {
+        var e = LiveSetEditor.Create();
+        var track = e.AddTrack(TrackKind.Audio, 0, "Audio", 14);
+
+        e.ReplaceTempoChanges([new(32, 120), new(64, 150), new(96, 150), new(96, 100)]);
+        e.ReplaceTimeSignatureChanges([new(3, 4, 16), new(6, 8, 28)]);
+        e.ReplaceVolumeAutomation(track, new(1, [new(4, 1), new(8, 0.25), new(8, 1)]));
+        e.ReplacePanAutomation(track, new(0, [new(4, 0), new(8, -1)]));
+
+        var xml = e.ToXml();
+        var events = Regex
+            .Matches(xml, "<(?:Float|Enum|Bool)Event Id=\"(\\d+)\"")
+            .Select(m => m.Groups[1].Value)
+            .ToList();
+        var targets = Regex
+            .Matches(xml, "<[\\w.]*Target Id=\"(\\d+)\"")
+            .Select(m => m.Groups[1].Value)
+            .ToHashSet();
+        var next = int.Parse(
+            Regex.Match(xml, "<NextPointeeId Value=\"(\\d+)\"").Groups[1].Value,
+            System.Globalization.CultureInfo.InvariantCulture
+        );
+
+        Assert.Equal(events.Count, events.Distinct().Count());
+        Assert.All(events, i => Assert.DoesNotContain(i, targets));
+        Assert.All(
+            events,
+            i =>
+                Assert.True(
+                    int.Parse(i, System.Globalization.CultureInfo.InvariantCulture) < next,
+                    "NextPointeeId is past every event id"
+                )
+        );
+    }
+
+    [Fact]
     public void The_blank_set_holds_no_user_name_path_or_plug_in_reference()
     {
         var xml = LiveSetEditor.Create().ToXml();

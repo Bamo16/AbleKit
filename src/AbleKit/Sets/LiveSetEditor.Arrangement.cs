@@ -991,7 +991,12 @@ public sealed partial class LiveSetEditor
         return clip;
     }
 
-    /// <summary>The file's path from the set's folder as Live writes it, with the type that says how: 3 inside the project, 1 outside it, 0 and no path when unknown.</summary>
+    /// <summary>
+    /// The file's path from the set's folder as Live writes it, with the type that says how: 3 inside the project,
+    /// 1 from the set's own folder, 0 and no path when unknown. A folder is a project only when it holds the
+    /// "Ableton Project Info" folder; in any other (a set made by <see cref="Create"/> and saved by hand) Live
+    /// does not find a type 3 path, so a sample beside the set gets type 1 like one outside it.
+    /// </summary>
     private (string Path, int Type) RelativePath(FileInfo info)
     {
         if (_path is null)
@@ -1005,7 +1010,9 @@ public sealed partial class LiveSetEditor
 
         relative = relative.Replace('\\', '/');
 
-        return (relative, relative.StartsWith("../", StringComparison.Ordinal) ? 1 : 3);
+        var project = Directory.Exists(System.IO.Path.Combine(folder, "Ableton Project Info"));
+
+        return (relative, !project || relative.StartsWith("../", StringComparison.Ordinal) ? 1 : 3);
     }
 
     private static string Float(float value) => value.ToString("R", CultureInfo.InvariantCulture);

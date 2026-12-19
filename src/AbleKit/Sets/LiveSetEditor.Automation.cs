@@ -344,20 +344,49 @@ public sealed partial class LiveSetEditor
 
         specs.AddRange(points.Select(p => (SetXml.Number(p.Beat), p.Value, p.Curve)));
 
-        var ids = lane.EventNodes.Select(n => _xml.Attribute(n, "Id") ?? "0").ToList();
-        var next =
+        // Live numbers events from the same counter as the targets, so no two share an id: an event keeps
+        // the id it has only while no target and no other event holds it; any other gets the next one.
+        var live = LiveSetNode();
+        var next = int.Parse(_xml.ValueOf(live, "NextPointeeId"), CultureInfo.InvariantCulture);
+        var first = next;
+        var own = lane.EventNodes.Select(n => _xml.Attribute(n, "Id") ?? "0").ToList();
+        var taken = new HashSet<string>(
+            IdAttribute
+                .Matches(_xml.Text)
+                .Where(m => IsPointee(m.Groups[1].Value))
+                .Select(m => m.Groups[3].Value)
+        );
+        var elsewhere = new HashSet<string>(
             EventId
                 .Matches(_xml.Text)
-                .Select(m => int.Parse(m.Groups[1].Value))
-                .DefaultIfEmpty(-1)
-                .Max() + 1;
+                .Select(m => m.Groups[1].Value)
+                .GroupBy(i => i)
+                .Where(g => g.Count() > own.Count(o => o == g.Key))
+                .Select(g => g.Key)
+        );
+        var ids = own.Select(i =>
+                taken.Contains(i) || elsewhere.Contains(i) || own.Count(o => o == i) > 1 ? null : i
+            )
+            .ToList();
         var eol = _xml.Eol;
+
+        void Counter()
+        {
+            if (next > first)
+                splices.Add(
+                    _xml.SetValue(
+                        live,
+                        "NextPointeeId",
+                        next.ToString(CultureInfo.InvariantCulture)
+                    )
+                );
+        }
 
         string Lines(string indent) =>
             string.Concat(
                 specs.Select(
                     (s, i) =>
-                        $"{indent}<{tag} Id=\"{(i < ids.Count ? ids[i] : (next++).ToString(CultureInfo.InvariantCulture))}\" Time=\"{s.Time}\" Value=\"{SetXml.Number(s.Value)}\"{CurveText(s.Curve)} />{eol}"
+                        $"{indent}<{tag} Id=\"{(i < ids.Count && ids[i] is { } kept ? kept : (next++).ToString(CultureInfo.InvariantCulture))}\" Time=\"{s.Time}\" Value=\"{SetXml.Number(s.Value)}\"{CurveText(s.Curve)} />{eol}"
                 )
             );
 
@@ -391,6 +420,7 @@ public sealed partial class LiveSetEditor
                     ? new(events.Start, events.End, $"<Events>{eol}{body}{outer}</Events>")
                     : new(events.StartTagEnd, events.EndTagStart, $"{eol}{body}{outer}")
             );
+            Counter();
 
             return splices;
         }
@@ -438,6 +468,8 @@ public sealed partial class LiveSetEditor
         }
         else
             splices.Add(new(list.StartTagEnd, list.EndTagStart, $"{eol}{block}{listOuter}"));
+
+        Counter();
 
         return splices;
     }
