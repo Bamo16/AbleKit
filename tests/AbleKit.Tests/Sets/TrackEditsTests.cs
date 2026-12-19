@@ -263,6 +263,21 @@ public sealed partial class TrackEditsTests
     }
 
     [Fact]
+    public void A_track_is_added_to_a_set_whose_last_track_was_removed()
+    {
+        var editor = Open(NoTracks(Fixture));
+        var only = editor.AddTrack(TrackKind.Audio, 0);
+
+        editor.RemoveTrack(only);
+        Assert.Empty(editor.Set.Tracks);
+
+        var again = editor.AddTrack(TrackKind.Midi, 0, "Again");
+
+        Assert.Equal([again], editor.Set.Tracks.Select(t => t.Id));
+        Assert.Equal("Again", editor.Set.Tracks.Single().Name);
+    }
+
+    [Fact]
     public void A_named_and_colored_midi_track_is_added_and_a_set_with_no_tracks_takes_the_first()
     {
         var editor = Open(NoTracks(Fixture));

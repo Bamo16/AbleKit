@@ -184,7 +184,8 @@ public sealed partial class LiveSetEditor
 
         Splice place;
 
-        if (tracksNode.IsEmpty)
+        // A set whose tracks were all removed keeps <Tracks> with only whitespace in it.
+        if (tracksNode.IsEmpty || tracks.Count is 0)
             place = new(
                 tracksNode.Start,
                 tracksNode.End,
