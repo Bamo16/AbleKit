@@ -10,6 +10,9 @@ All notable changes to AbleKit are listed here, following
 - **Breaking: `LiveSetEditor.DeleteTrack` is now `RemoveTrack`.** Every edit uses `Add`, `Edit`, `Move`,
   `Remove` or `Duplicate`; `RemoveLocator` already did.
 - **Breaking: `LiveSetEditor.PointClipAt` is now `ReplaceClipSample`.**
+- **Breaking: `EditClip` and `EditMidiClip` return a `ClipEditResult`** instead of nothing. A clip given
+  a new `Start` or `End` overwrites what it lands on, as [ADR 0002](docs/adr/0002-clips-overwrite-what-they-land-on.md)
+  says, and the result lists the clips it trimmed, split or removed.
 
 ### Added
 
@@ -20,6 +23,17 @@ All notable changes to AbleKit are listed here, following
 - **MIDI clips**: `SetMidiClip` also reads color, loop start and end, start offset, Loop and
   disabled, and `LiveSetEditor.EditMidiClip` with `MidiClipChanges` edits name, color, position, loop,
   start offset, Loop and disabled. The notes are never touched.
+- **Placing clips on the arrangement**: `LiveSetEditor.AddAudioClip` (from a file, with its `.asd`
+  warp and clip settings when Live saved a default clip, else unwarped and as long as the file),
+  `AddMidiClip` (empty), `DuplicateClip` (onto another track of the same kind if asked), `MoveClip`,
+  `MoveClips` (several in one call, so a run of touching clips can move along without overwriting
+  each other) and `RemoveClip`. A clip overwrites what it lands on: the part underneath is trimmed,
+  split or removed, and what is left plays the same sample positions at the same beats (warped, looped
+  and unwarped clips alike). Cut edges get no fade, a crossfade with a clip that is gone or no longer
+  touches is switched off, and clip envelopes are dropped when a clip changes track. The clips are
+  built from templates written by Live 12.4.17. Session slots are not covered.
+  An unwarped clip counts its loop and markers in seconds; no real set had one to measure that on, so
+  it is unconfirmed in Live.
 - The README section "What AbleKit does with sets, and what it doesn't".
 
 ## [0.1.0-preview.6] - 2026-12-17

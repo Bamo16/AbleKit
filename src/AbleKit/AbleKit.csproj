@@ -22,6 +22,14 @@
     </ItemGroup>
 
     <ItemGroup>
+        <!-- Clips Live wrote, which an added clip is made from (see LiveSetEditor.AddAudioClip). -->
+        <EmbeddedResource
+            Include="Sets\Templates\*.xml"
+            LogicalName="AbleKit.Templates.%(Filename)%(Extension)"
+        />
+    </ItemGroup>
+
+    <ItemGroup>
         <None Include="..\..\README.md" Pack="true" PackagePath="\" />
     </ItemGroup>
 

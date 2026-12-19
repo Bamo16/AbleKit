@@ -370,7 +370,7 @@ purpose**, with the reason, or **not yet**, which is listed in
 | Audio clip: gain, transpose, detune | yes | `EditClip` | |
 | Audio clip: sample path | yes | `ReplaceClipSample` | |
 | Audio clip: fade curve shapes, clip envelopes | no | no | not yet |
-| Adding, duplicating, removing, splitting a clip | n/a | no | not yet |
+| Adding an audio clip from a file, an empty MIDI clip; duplicating, moving, removing; overwriting, trimming and splitting what a clip lands on | n/a | `AddAudioClip`, `AddMidiClip`, `DuplicateClip`, `MoveClip`, `MoveClips`, `RemoveClip`, and `EditClip` or `EditMidiClip` with a new start or end | arrangement only; see [ADR 0002](docs/adr/0002-clips-overwrite-what-they-land-on.md) |
 | Session clips and slots | yes | position and fields as an arrangement clip | adding and removing: not yet |
 | MIDI clip: name, color, position, loop, start offset, Loop, disabled | yes | `EditMidiClip` | |
 | MIDI notes: position, length, pitch, velocity | no | no | not yet |

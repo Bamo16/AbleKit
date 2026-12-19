@@ -277,6 +277,15 @@ override AbleKit.Analysis.Warp.Equals(object? obj) -> bool
 override AbleKit.Analysis.Warp.GetHashCode() -> int
 override AbleKit.Analysis.Warp.ToString() -> string!
 override AbleKit.Analysis.WarpMarker.GetHashCode() -> int
+override AbleKit.Sets.ClipEditResult.Equals(object? obj) -> bool
+override AbleKit.Sets.ClipEditResult.GetHashCode() -> int
+override AbleKit.Sets.ClipEditResult.ToString() -> string!
+override AbleKit.Sets.ClipMove.Equals(object? obj) -> bool
+override AbleKit.Sets.ClipMove.GetHashCode() -> int
+override AbleKit.Sets.ClipMove.ToString() -> string!
+override AbleKit.Sets.ClipOverwrite.Equals(object? obj) -> bool
+override AbleKit.Sets.ClipOverwrite.GetHashCode() -> int
+override AbleKit.Sets.ClipOverwrite.ToString() -> string!
 override AbleKit.Sets.SampleMove.Equals(object? obj) -> bool
 override AbleKit.Sets.SampleMove.GetHashCode() -> int
 override AbleKit.Sets.SampleMove.ToString() -> string!
@@ -328,6 +337,12 @@ static AbleKit.Analysis.Warp.operator !=(AbleKit.Analysis.Warp? left, AbleKit.An
 static AbleKit.Analysis.Warp.operator ==(AbleKit.Analysis.Warp? left, AbleKit.Analysis.Warp? right) -> bool
 static AbleKit.Analysis.WarpMarker.operator !=(AbleKit.Analysis.WarpMarker left, AbleKit.Analysis.WarpMarker right) -> bool
 static AbleKit.Analysis.WarpMarker.operator ==(AbleKit.Analysis.WarpMarker left, AbleKit.Analysis.WarpMarker right) -> bool
+static AbleKit.Sets.ClipEditResult.operator !=(AbleKit.Sets.ClipEditResult? left, AbleKit.Sets.ClipEditResult? right) -> bool
+static AbleKit.Sets.ClipEditResult.operator ==(AbleKit.Sets.ClipEditResult? left, AbleKit.Sets.ClipEditResult? right) -> bool
+static AbleKit.Sets.ClipMove.operator !=(AbleKit.Sets.ClipMove? left, AbleKit.Sets.ClipMove? right) -> bool
+static AbleKit.Sets.ClipMove.operator ==(AbleKit.Sets.ClipMove? left, AbleKit.Sets.ClipMove? right) -> bool
+static AbleKit.Sets.ClipOverwrite.operator !=(AbleKit.Sets.ClipOverwrite? left, AbleKit.Sets.ClipOverwrite? right) -> bool
+static AbleKit.Sets.ClipOverwrite.operator ==(AbleKit.Sets.ClipOverwrite? left, AbleKit.Sets.ClipOverwrite? right) -> bool
 static AbleKit.Sets.SampleMove.operator !=(AbleKit.Sets.SampleMove? left, AbleKit.Sets.SampleMove? right) -> bool
 static AbleKit.Sets.SampleMove.operator ==(AbleKit.Sets.SampleMove? left, AbleKit.Sets.SampleMove? right) -> bool
 static AbleKit.Sets.SetRelinkFailure.operator !=(AbleKit.Sets.SetRelinkFailure? left, AbleKit.Sets.SetRelinkFailure? right) -> bool
@@ -439,9 +454,48 @@ AbleKit.Sets.ClipChanges.StartOffset.get -> double?
 AbleKit.Sets.ClipChanges.StartOffset.init -> void
 AbleKit.Sets.ClipChanges.WarpMode.get -> AbleKit.Analysis.WarpMode?
 AbleKit.Sets.ClipChanges.WarpMode.init -> void
+AbleKit.Sets.ClipEditResult
+AbleKit.Sets.ClipEditResult.<Clone>$() -> AbleKit.Sets.ClipEditResult!
+AbleKit.Sets.ClipEditResult.ClipEditResult(System.Collections.Generic.IReadOnlyList<int>! ClipIds, System.Collections.Generic.IReadOnlyList<AbleKit.Sets.ClipOverwrite!>! Overwritten) -> void
+AbleKit.Sets.ClipEditResult.ClipIds.get -> System.Collections.Generic.IReadOnlyList<int>!
+AbleKit.Sets.ClipEditResult.ClipIds.init -> void
+AbleKit.Sets.ClipEditResult.Deconstruct(out System.Collections.Generic.IReadOnlyList<int>! ClipIds, out System.Collections.Generic.IReadOnlyList<AbleKit.Sets.ClipOverwrite!>! Overwritten) -> void
+AbleKit.Sets.ClipEditResult.Equals(AbleKit.Sets.ClipEditResult? other) -> bool
+AbleKit.Sets.ClipEditResult.Overwritten.get -> System.Collections.Generic.IReadOnlyList<AbleKit.Sets.ClipOverwrite!>!
+AbleKit.Sets.ClipEditResult.Overwritten.init -> void
 AbleKit.Sets.ClipLocation
 AbleKit.Sets.ClipLocation.Arrangement = 0 -> AbleKit.Sets.ClipLocation
 AbleKit.Sets.ClipLocation.Session = 1 -> AbleKit.Sets.ClipLocation
+AbleKit.Sets.ClipMove
+AbleKit.Sets.ClipMove.<Clone>$() -> AbleKit.Sets.ClipMove!
+AbleKit.Sets.ClipMove.ClipId.get -> int
+AbleKit.Sets.ClipMove.ClipId.init -> void
+AbleKit.Sets.ClipMove.ClipMove(int TrackId, int ClipId, double Start, int? ToTrackId = null) -> void
+AbleKit.Sets.ClipMove.Deconstruct(out int TrackId, out int ClipId, out double Start, out int? ToTrackId) -> void
+AbleKit.Sets.ClipMove.Equals(AbleKit.Sets.ClipMove? other) -> bool
+AbleKit.Sets.ClipMove.Start.get -> double
+AbleKit.Sets.ClipMove.Start.init -> void
+AbleKit.Sets.ClipMove.ToTrackId.get -> int?
+AbleKit.Sets.ClipMove.ToTrackId.init -> void
+AbleKit.Sets.ClipMove.TrackId.get -> int
+AbleKit.Sets.ClipMove.TrackId.init -> void
+AbleKit.Sets.ClipOverwrite
+AbleKit.Sets.ClipOverwrite.<Clone>$() -> AbleKit.Sets.ClipOverwrite!
+AbleKit.Sets.ClipOverwrite.ClipId.get -> int
+AbleKit.Sets.ClipOverwrite.ClipId.init -> void
+AbleKit.Sets.ClipOverwrite.ClipOverwrite(int TrackId, int ClipId, AbleKit.Sets.OverwriteKind Kind, double OldStart, double OldEnd, System.Collections.Generic.IReadOnlyList<int>! NewClipIds) -> void
+AbleKit.Sets.ClipOverwrite.Deconstruct(out int TrackId, out int ClipId, out AbleKit.Sets.OverwriteKind Kind, out double OldStart, out double OldEnd, out System.Collections.Generic.IReadOnlyList<int>! NewClipIds) -> void
+AbleKit.Sets.ClipOverwrite.Equals(AbleKit.Sets.ClipOverwrite? other) -> bool
+AbleKit.Sets.ClipOverwrite.Kind.get -> AbleKit.Sets.OverwriteKind
+AbleKit.Sets.ClipOverwrite.Kind.init -> void
+AbleKit.Sets.ClipOverwrite.NewClipIds.get -> System.Collections.Generic.IReadOnlyList<int>!
+AbleKit.Sets.ClipOverwrite.NewClipIds.init -> void
+AbleKit.Sets.ClipOverwrite.OldEnd.get -> double
+AbleKit.Sets.ClipOverwrite.OldEnd.init -> void
+AbleKit.Sets.ClipOverwrite.OldStart.get -> double
+AbleKit.Sets.ClipOverwrite.OldStart.init -> void
+AbleKit.Sets.ClipOverwrite.TrackId.get -> int
+AbleKit.Sets.ClipOverwrite.TrackId.init -> void
 AbleKit.Sets.DelayUnit
 AbleKit.Sets.DelayUnit.Milliseconds = 0 -> AbleKit.Sets.DelayUnit
 AbleKit.Sets.DelayUnit.Samples = 1 -> AbleKit.Sets.DelayUnit
@@ -466,10 +520,17 @@ AbleKit.Sets.LiveSet.TimeSignatureChanges.init -> void
 AbleKit.Sets.LiveSet.Tracks.get -> System.Collections.Generic.IReadOnlyList<AbleKit.Sets.SetTrack!>!
 AbleKit.Sets.LiveSet.Tracks.init -> void
 AbleKit.Sets.LiveSetEditor
+AbleKit.Sets.LiveSetEditor.AddAudioClip(int trackId, string! audioFile, double start, int sampleRate, long frames) -> AbleKit.Sets.ClipEditResult!
 AbleKit.Sets.LiveSetEditor.AddLocator(double beat, string! name) -> int
+AbleKit.Sets.LiveSetEditor.AddMidiClip(int trackId, double start, double end, string! name) -> AbleKit.Sets.ClipEditResult!
+AbleKit.Sets.LiveSetEditor.DuplicateClip(int trackId, int clipId, double start, int? toTrackId = null) -> AbleKit.Sets.ClipEditResult!
+AbleKit.Sets.LiveSetEditor.EditClip(int trackId, int clipId, AbleKit.Sets.ClipChanges! changes) -> AbleKit.Sets.ClipEditResult!
+AbleKit.Sets.LiveSetEditor.EditMidiClip(int trackId, int clipId, AbleKit.Sets.MidiClipChanges! changes) -> AbleKit.Sets.ClipEditResult!
+AbleKit.Sets.LiveSetEditor.MoveClip(int trackId, int clipId, double start, int? toTrackId = null) -> AbleKit.Sets.ClipEditResult!
+AbleKit.Sets.LiveSetEditor.MoveClips(System.Collections.Generic.IReadOnlyList<AbleKit.Sets.ClipMove!>! moves) -> AbleKit.Sets.ClipEditResult!
+AbleKit.Sets.LiveSetEditor.RemoveClip(int trackId, int clipId) -> void
 AbleKit.Sets.LiveSetEditor.RemoveTrack(int trackId) -> void
 AbleKit.Sets.LiveSetEditor.DuplicateTrack(int trackId, bool withClips, string? name = null) -> int
-AbleKit.Sets.LiveSetEditor.EditClip(int trackId, int clipId, AbleKit.Sets.ClipChanges! changes) -> void
 AbleKit.Sets.LiveSetEditor.EditLocator(int locatorId, double? beat = null, string? name = null) -> void
 AbleKit.Sets.LiveSetEditor.EditTrack(int trackId, AbleKit.Sets.TrackChanges! changes) -> void
 AbleKit.Sets.LiveSetEditor.IsChanged.get -> bool
@@ -486,6 +547,10 @@ AbleKit.Sets.LiveSets
 AbleKit.Sets.LiveSets.LiveSets(string! projectsRoot, System.TimeProvider? time = null) -> void
 AbleKit.Sets.LiveSets.Relink(System.Collections.Generic.IReadOnlyList<AbleKit.Sets.SampleMove!>! moves, string! backupLabel) -> AbleKit.Sets.SetRelinkResult!
 AbleKit.Sets.LiveSets.Using(System.Collections.Generic.IReadOnlyCollection<string!>! samples) -> System.Collections.Generic.IReadOnlyList<string!>!
+AbleKit.Sets.OverwriteKind
+AbleKit.Sets.OverwriteKind.Removed = 2 -> AbleKit.Sets.OverwriteKind
+AbleKit.Sets.OverwriteKind.Split = 1 -> AbleKit.Sets.OverwriteKind
+AbleKit.Sets.OverwriteKind.Trimmed = 0 -> AbleKit.Sets.OverwriteKind
 AbleKit.Sets.SampleMove
 AbleKit.Sets.SampleMove.<Clone>$() -> AbleKit.Sets.SampleMove!
 AbleKit.Sets.SampleMove.Deconstruct(out string! From, out string! To) -> void
@@ -650,7 +715,6 @@ AbleKit.Sets.ClipChanges.HiddenLoopStart.get -> double?
 AbleKit.Sets.ClipChanges.HiddenLoopStart.init -> void
 AbleKit.Sets.ClipChanges.OutMarker.get -> double?
 AbleKit.Sets.ClipChanges.OutMarker.init -> void
-AbleKit.Sets.LiveSetEditor.EditMidiClip(int trackId, int clipId, AbleKit.Sets.MidiClipChanges! changes) -> void
 AbleKit.Sets.LiveSetEditor.SetTimeSignature(int numerator, int denominator) -> void
 AbleKit.Sets.MidiClipChanges
 AbleKit.Sets.MidiClipChanges.<Clone>$() -> AbleKit.Sets.MidiClipChanges!

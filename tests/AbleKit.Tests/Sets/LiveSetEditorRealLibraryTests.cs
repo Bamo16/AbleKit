@@ -67,6 +67,19 @@ public sealed partial class LiveSetEditorRealLibraryTests
         Assert.True(done.GetValueOrDefault("clip") > 0, "No set had a clip to edit.");
     }
 
+    /// <summary>No other arrangement clip on the track starts between the clip's start and <paramref name="end"/>.</summary>
+    private static bool HasRoom(SetTrack track, ClipLocation location, double start, double end) =>
+        location is not ClipLocation.Arrangement
+        || track
+            .AudioClips.Where(c => c.Location is ClipLocation.Arrangement)
+            .Select(c => c.Start)
+            .Concat(
+                track
+                    .MidiClips.Where(c => c.Location is ClipLocation.Arrangement)
+                    .Select(c => c.Start)
+            )
+            .All(c => c <= start || c >= end);
+
     /// <summary>Makes each kind of edit on a fresh editor of the set and checks it; the kinds that were possible.</summary>
     private static IEnumerable<string> Check(string path)
     {
@@ -111,26 +124,29 @@ public sealed partial class LiveSetEditorRealLibraryTests
             Assert.Equal(clip.Warp.Markers, edited.Warp.Markers);
             Assert.Equal(clip.Warp with { Markers = [] }, edited.Warp with { Markers = [] });
 
-            // Position and loop.
-            editor = LiveSetEditor.Open(path);
-            editor.EditClip(
-                owner.Id,
-                clip.Id,
-                new()
-                {
-                    End = clip.End + 4,
-                    LoopEnd = clip.LoopEnd + 4,
-                    StartOffset = clip.StartOffset,
-                }
-            );
-            OnlyLines(raw, editor.ToXml(), ["<CurrentEnd Value=", "<LoopEnd Value="]);
-            Assert.Equal(
-                clip.End + 4,
-                editor
-                    .Set.Tracks.Single(t => t.Id == owner.Id)
-                    .AudioClips.Single(c => c.Id == clip.Id)
-                    .End
-            );
+            // Position and loop, when the clip has room to grow: otherwise it overwrites the next one.
+            if (HasRoom(owner, clip.Location, clip.Start, clip.End + 4))
+            {
+                editor = LiveSetEditor.Open(path);
+                editor.EditClip(
+                    owner.Id,
+                    clip.Id,
+                    new()
+                    {
+                        End = clip.End + 4,
+                        LoopEnd = clip.LoopEnd + 4,
+                        StartOffset = clip.StartOffset,
+                    }
+                );
+                OnlyLines(raw, editor.ToXml(), ["<CurrentEnd Value=", "<LoopEnd Value="]);
+                Assert.Equal(
+                    clip.End + 4,
+                    editor
+                        .Set.Tracks.Single(t => t.Id == owner.Id)
+                        .AudioClips.Single(c => c.Id == clip.Id)
+                        .End
+                );
+            }
 
             // The markers, the fades and the crossfade: one line each, and the rest of the clip as read.
             editor = LiveSetEditor.Open(path);
@@ -201,6 +217,9 @@ public sealed partial class LiveSetEditorRealLibraryTests
         {
             var clip = midiOwner.MidiClips[0];
             var editor = LiveSetEditor.Open(path);
+
+            if (!HasRoom(midiOwner, clip.Location, clip.Start, clip.End + 1))
+                yield break;
 
             editor.EditMidiClip(
                 midiOwner.Id,
