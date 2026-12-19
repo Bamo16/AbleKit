@@ -34,7 +34,13 @@ All notable changes to AbleKit are listed here, following
 - **`LiveSetEditor.SetTimeSignature`** sets the opening time signature, as `SetTempo` sets the tempo.
 - **MIDI clips**: `SetMidiClip` also reads color, loop start and end, start offset, Loop and
   disabled, and `LiveSetEditor.EditMidiClip` with `MidiClipChanges` edits name, color, position, loop,
-  start offset, Loop and disabled. The notes are never touched.
+  start offset, Loop and disabled. Its notes are not touched; `ReplaceMidiNotes` changes them.
+- **MIDI notes**: `LiveSetEditor.ReadMidiNotes` reads a MIDI clip's notes as `SetNote`s (pitch, start,
+  length, velocity, off velocity, muted), and `ReplaceMidiNotes` replaces the whole list, written as Live
+  writes it (one key track per pitch, new note ids above every id the clip has used, `IsEnabled="false"`
+  for a muted note). Giving back the notes that were read changes nothing. Per-note expression,
+  probability and velocity range are out on purpose: replacing the notes of a clip that uses any of
+  them throws `InvalidOperationException`, so nothing is lost without a word.
 - **Placing clips on the arrangement**: `LiveSetEditor.AddAudioClip` (from a file, with its `.asd`
   warp and clip settings when Live saved a default clip, else unwarped and as long as the file),
   `AddMidiClip` (empty), `DuplicateClip` (onto another track of the same kind if asked), `MoveClip`,

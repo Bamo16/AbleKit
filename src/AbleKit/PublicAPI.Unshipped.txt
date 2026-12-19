@@ -289,6 +289,9 @@ override AbleKit.Sets.ClipOverwrite.ToString() -> string!
 override AbleKit.Sets.SampleMove.Equals(object? obj) -> bool
 override AbleKit.Sets.SampleMove.GetHashCode() -> int
 override AbleKit.Sets.SampleMove.ToString() -> string!
+override AbleKit.Sets.SetNote.Equals(object? obj) -> bool
+override AbleKit.Sets.SetNote.GetHashCode() -> int
+override AbleKit.Sets.SetNote.ToString() -> string!
 override AbleKit.Sets.SetRelinkFailure.Equals(object? obj) -> bool
 override AbleKit.Sets.SetRelinkFailure.GetHashCode() -> int
 override AbleKit.Sets.SetRelinkFailure.ToString() -> string!
@@ -345,6 +348,8 @@ static AbleKit.Sets.ClipOverwrite.operator !=(AbleKit.Sets.ClipOverwrite? left, 
 static AbleKit.Sets.ClipOverwrite.operator ==(AbleKit.Sets.ClipOverwrite? left, AbleKit.Sets.ClipOverwrite? right) -> bool
 static AbleKit.Sets.SampleMove.operator !=(AbleKit.Sets.SampleMove? left, AbleKit.Sets.SampleMove? right) -> bool
 static AbleKit.Sets.SampleMove.operator ==(AbleKit.Sets.SampleMove? left, AbleKit.Sets.SampleMove? right) -> bool
+static AbleKit.Sets.SetNote.operator !=(AbleKit.Sets.SetNote? left, AbleKit.Sets.SetNote? right) -> bool
+static AbleKit.Sets.SetNote.operator ==(AbleKit.Sets.SetNote? left, AbleKit.Sets.SetNote? right) -> bool
 static AbleKit.Sets.SetRelinkFailure.operator !=(AbleKit.Sets.SetRelinkFailure? left, AbleKit.Sets.SetRelinkFailure? right) -> bool
 static AbleKit.Sets.SetRelinkFailure.operator ==(AbleKit.Sets.SetRelinkFailure? left, AbleKit.Sets.SetRelinkFailure? right) -> bool
 static AbleKit.Sets.SetRelinkResult.operator !=(AbleKit.Sets.SetRelinkResult? left, AbleKit.Sets.SetRelinkResult? right) -> bool
@@ -530,6 +535,7 @@ AbleKit.Sets.LiveSetEditor.EditClip(int trackId, int clipId, AbleKit.Sets.ClipCh
 AbleKit.Sets.LiveSetEditor.EditMidiClip(int trackId, int clipId, AbleKit.Sets.MidiClipChanges! changes) -> AbleKit.Sets.ClipEditResult!
 AbleKit.Sets.LiveSetEditor.MoveClip(int trackId, int clipId, double start, int? toTrackId = null) -> AbleKit.Sets.ClipEditResult!
 AbleKit.Sets.LiveSetEditor.MoveClips(System.Collections.Generic.IReadOnlyList<AbleKit.Sets.ClipMove!>! moves) -> AbleKit.Sets.ClipEditResult!
+AbleKit.Sets.LiveSetEditor.ReadMidiNotes(int trackId, int clipId) -> System.Collections.Generic.IReadOnlyList<AbleKit.Sets.SetNote!>!
 AbleKit.Sets.LiveSetEditor.RemoveClip(int trackId, int clipId) -> void
 AbleKit.Sets.LiveSetEditor.RemoveTrack(int trackId) -> void
 AbleKit.Sets.LiveSetEditor.DuplicateTrack(int trackId, bool withClips, string? name = null) -> int
@@ -540,6 +546,7 @@ AbleKit.Sets.LiveSetEditor.MoveTrack(int trackId, int toIndex, int? groupId = nu
 AbleKit.Sets.LiveSetEditor.Path.get -> string?
 AbleKit.Sets.LiveSetEditor.ReplaceClipSample(int trackId, int clipId, string! audioFile, int sampleRate, long frames) -> void
 AbleKit.Sets.LiveSetEditor.RemoveLocator(int locatorId) -> void
+AbleKit.Sets.LiveSetEditor.ReplaceMidiNotes(int trackId, int clipId, System.Collections.Generic.IReadOnlyList<AbleKit.Sets.SetNote!>! notes) -> void
 AbleKit.Sets.LiveSetEditor.Save(string! backupLabel) -> bool
 AbleKit.Sets.LiveSetEditor.SaveAs(string! path, bool replace = false, string! backupLabel = "AbleKit") -> void
 AbleKit.Sets.LiveSetEditor.Set.get -> AbleKit.Sets.LiveSet!
@@ -765,6 +772,23 @@ AbleKit.Sets.SetMidiClip.LoopStart.get -> double
 AbleKit.Sets.SetMidiClip.LoopStart.init -> void
 AbleKit.Sets.SetMidiClip.StartOffset.get -> double
 AbleKit.Sets.SetMidiClip.StartOffset.init -> void
+AbleKit.Sets.SetNote
+AbleKit.Sets.SetNote.<Clone>$() -> AbleKit.Sets.SetNote!
+AbleKit.Sets.SetNote.Deconstruct(out int Pitch, out double Start, out double Length, out double Velocity, out double OffVelocity, out bool IsMuted) -> void
+AbleKit.Sets.SetNote.Equals(AbleKit.Sets.SetNote? other) -> bool
+AbleKit.Sets.SetNote.IsMuted.get -> bool
+AbleKit.Sets.SetNote.IsMuted.init -> void
+AbleKit.Sets.SetNote.Length.get -> double
+AbleKit.Sets.SetNote.Length.init -> void
+AbleKit.Sets.SetNote.OffVelocity.get -> double
+AbleKit.Sets.SetNote.OffVelocity.init -> void
+AbleKit.Sets.SetNote.Pitch.get -> int
+AbleKit.Sets.SetNote.Pitch.init -> void
+AbleKit.Sets.SetNote.SetNote(int Pitch, double Start, double Length, double Velocity = 100, double OffVelocity = 64, bool IsMuted = false) -> void
+AbleKit.Sets.SetNote.Start.get -> double
+AbleKit.Sets.SetNote.Start.init -> void
+AbleKit.Sets.SetNote.Velocity.get -> double
+AbleKit.Sets.SetNote.Velocity.init -> void
 override AbleKit.Sets.MidiClipChanges.Equals(object? obj) -> bool
 override AbleKit.Sets.MidiClipChanges.GetHashCode() -> int
 override AbleKit.Sets.MidiClipChanges.ToString() -> string!

@@ -406,8 +406,8 @@ purpose**, with the reason, or **not yet**, which is listed in
 | Adding an audio clip from a file, an empty MIDI clip; duplicating, moving, removing; overwriting, trimming and splitting what a clip lands on | n/a | `AddAudioClip`, `AddMidiClip`, `DuplicateClip`, `MoveClip`, `MoveClips`, `RemoveClip`, and `EditClip` or `EditMidiClip` with a new start or end | arrangement only; see [ADR 0002](docs/adr/0002-clips-overwrite-what-they-land-on.md) |
 | Session clips and slots | yes | position and fields as an arrangement clip | adding and removing: not yet |
 | MIDI clip: name, color, position, loop, start offset, Loop, disabled | yes | `EditMidiClip` | |
-| MIDI notes: position, length, pitch, velocity | no | no | not yet |
-| MIDI notes: per-note expression, probability, velocity range | no | no | out on purpose |
+| MIDI notes: pitch, start, length, velocity, off velocity, muted | `ReadMidiNotes` | `ReplaceMidiNotes`, the whole list | |
+| MIDI notes: per-note expression, probability, velocity range | no | no | out on purpose: replacing the notes of a clip that uses any of them is refused |
 | Settings inside devices, the devices themselves | no | no | out on purpose: no model of them is kept; a device travels whole when a track is duplicated |
 | Take lanes and grooves | no | no | out on purpose |
 | Scenes, automation other than the main track's tempo and time signature and tracks' volume, pan and sends, other mixer values | no | no | not yet |
