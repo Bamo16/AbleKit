@@ -10,6 +10,8 @@ All notable changes to AbleKit are listed here, following
 - **Breaking: `LiveSetEditor.DeleteTrack` is now `RemoveTrack`.** Every edit uses `Add`, `Edit`, `Move`,
   `Remove` or `Duplicate`; `RemoveLocator` already did.
 - **Breaking: `LiveSetEditor.PointClipAt` is now `ReplaceClipSample`.**
+- **Breaking: `LiveSetEditor.MoveTrack` takes a third argument, `groupId`.** Without it, a position inside a group is
+  still refused.
 - **Breaking: `EditClip` and `EditMidiClip` return a `ClipEditResult`** instead of nothing. A clip given
   a new `Start` or `End` overwrites what it lands on, as [ADR 0002](docs/adr/0002-clips-overwrite-what-they-land-on.md)
   says, and the result lists the clips it trimmed, split or removed.
@@ -34,6 +36,15 @@ All notable changes to AbleKit are listed here, following
   built from templates written by Live 12.4.17. Session slots are not covered.
   An unwarped clip counts its loop and markers in seconds; no real set had one to measure that on, so
   it is unconfirmed in Live.
+- **Tracks**: `LiveSetEditor.AddTrack` adds an empty audio or MIDI track at a position, with a name and
+  color, from a track Live 12.4 wrote. It takes the next track id and numbers its automation and
+  modulation targets from `NextPointeeId`, which moves past them; it gets one send for each return
+  track and one empty session slot for each scene. `AddTrack` and `MoveTrack` take a `groupId`, so a
+  track can be added to, moved into, out of and within a group, nested groups included, and a track
+  that enters or leaves a group has its audio output switched to or from the group. `RemoveTrack` and
+  `MoveTrack` now work on tracks in a group. The last track of a group is not removed or moved out
+  (it throws): an empty group is not something this library has seen Live write. Creating, moving and
+  removing a group, and return tracks, stay refused.
 - The README section "What AbleKit does with sets, and what it doesn't".
 
 ## [0.1.0-preview.6] - 2026-12-17

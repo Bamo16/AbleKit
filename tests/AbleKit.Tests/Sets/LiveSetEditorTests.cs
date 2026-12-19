@@ -768,16 +768,14 @@ public sealed class LiveSetEditorTests : IDisposable
     }
 
     [Fact]
-    public void Group_tracks_tracks_in_groups_and_returns_are_out_of_scope_for_moving_and_deleting()
+    public void Group_and_return_tracks_are_out_of_scope_for_moving_and_deleting()
     {
         var editor = Fixture();
         var before = editor.ToXml();
 
         Assert.Throws<InvalidOperationException>(() => editor.RemoveTrack(10));
-        Assert.Throws<InvalidOperationException>(() => editor.RemoveTrack(11));
         Assert.Throws<InvalidOperationException>(() => editor.RemoveTrack(14));
         Assert.Throws<InvalidOperationException>(() => editor.MoveTrack(10, 3));
-        Assert.Throws<InvalidOperationException>(() => editor.MoveTrack(12, 0));
         Assert.Throws<InvalidOperationException>(() => editor.MoveTrack(14, 0));
         Assert.Throws<InvalidOperationException>(() => editor.MoveTrack(13, 2));
         Assert.Throws<InvalidOperationException>(() => editor.MoveTrack(13, 4));

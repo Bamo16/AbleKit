@@ -523,6 +523,7 @@ AbleKit.Sets.LiveSetEditor
 AbleKit.Sets.LiveSetEditor.AddAudioClip(int trackId, string! audioFile, double start, int sampleRate, long frames) -> AbleKit.Sets.ClipEditResult!
 AbleKit.Sets.LiveSetEditor.AddLocator(double beat, string! name) -> int
 AbleKit.Sets.LiveSetEditor.AddMidiClip(int trackId, double start, double end, string! name) -> AbleKit.Sets.ClipEditResult!
+AbleKit.Sets.LiveSetEditor.AddTrack(AbleKit.Sets.TrackKind kind, int index, string? name = null, int? color = null, int? groupId = null) -> int
 AbleKit.Sets.LiveSetEditor.DuplicateClip(int trackId, int clipId, double start, int? toTrackId = null) -> AbleKit.Sets.ClipEditResult!
 AbleKit.Sets.LiveSetEditor.EditClip(int trackId, int clipId, AbleKit.Sets.ClipChanges! changes) -> AbleKit.Sets.ClipEditResult!
 AbleKit.Sets.LiveSetEditor.EditMidiClip(int trackId, int clipId, AbleKit.Sets.MidiClipChanges! changes) -> AbleKit.Sets.ClipEditResult!
@@ -534,7 +535,7 @@ AbleKit.Sets.LiveSetEditor.DuplicateTrack(int trackId, bool withClips, string? n
 AbleKit.Sets.LiveSetEditor.EditLocator(int locatorId, double? beat = null, string? name = null) -> void
 AbleKit.Sets.LiveSetEditor.EditTrack(int trackId, AbleKit.Sets.TrackChanges! changes) -> void
 AbleKit.Sets.LiveSetEditor.IsChanged.get -> bool
-AbleKit.Sets.LiveSetEditor.MoveTrack(int trackId, int toIndex) -> void
+AbleKit.Sets.LiveSetEditor.MoveTrack(int trackId, int toIndex, int? groupId = null) -> void
 AbleKit.Sets.LiveSetEditor.Path.get -> string?
 AbleKit.Sets.LiveSetEditor.ReplaceClipSample(int trackId, int clipId, string! audioFile, int sampleRate, long frames) -> void
 AbleKit.Sets.LiveSetEditor.RemoveLocator(int locatorId) -> void

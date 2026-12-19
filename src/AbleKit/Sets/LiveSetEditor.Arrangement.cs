@@ -715,10 +715,7 @@ public sealed partial class LiveSetEditor
             xml,
             match =>
             {
-                if (
-                    match.Groups[1].Value is not "Pointee"
-                    && !match.Groups[1].Value.EndsWith("Target", StringComparison.Ordinal)
-                )
+                if (!IsPointee(match.Groups[1].Value))
                     return match.Value;
 
                 if (!ids.TryGetValue(match.Groups[3].Value, out var fresh))

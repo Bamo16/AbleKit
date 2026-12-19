@@ -9,7 +9,7 @@ namespace AbleKit.Tests.Sets;
 /// </summary>
 public sealed partial class LiveSetEditorRealLibraryTests
 {
-    [GeneratedRegex("<(?:\\w*Target|Pointee) Id=\"(\\d+)\"")]
+    [GeneratedRegex("<(?:[\\w.]*Target[s.\\d]*|Pointee) Id=\"(\\d+)\"")]
     private static partial Regex PointeeId { get; }
 
     [GeneratedRegex("<NextPointeeId Value=\"(\\d+)\" />")]
@@ -65,6 +65,11 @@ public sealed partial class LiveSetEditorRealLibraryTests
             $"{wrong.Count} problems in {sets.Count} sets:\n{string.Join('\n', wrong)}"
         );
         Assert.True(done.GetValueOrDefault("clip") > 0, "No set had a clip to edit.");
+        Assert.True(done.GetValueOrDefault("track-add") > 0, "No set took an added track.");
+        Assert.True(
+            done.GetValueOrDefault("group-move") > 0,
+            "No set had a group with two tracks."
+        );
     }
 
     /// <summary>No other arrangement clip on the track starts between the clip's start and <paramref name="end"/>.</summary>
@@ -424,6 +429,9 @@ public sealed partial class LiveSetEditorRealLibraryTests
 
             yield return "delete";
         }
+
+        foreach (var kind in TrackEdits(path, set, raw))
+            yield return kind;
     }
 
     /// <summary>Every line the edit changed, removed or added, starts with one of <paramref name="starts"/>, and the edit changed some.</summary>

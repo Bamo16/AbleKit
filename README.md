@@ -359,8 +359,9 @@ purpose**, with the reason, or **not yet**, which is listed in
 | Time signature changes along the arrangement | yes | no | not yet |
 | Locators | yes | `AddLocator`, `EditLocator`, `RemoveLocator` | |
 | Audio, MIDI tracks: name, color, on/off, delay | yes | `EditTrack` | |
-| Audio, MIDI tracks: move, remove, duplicate (with or without clips) | yes | `MoveTrack`, `RemoveTrack`, `DuplicateTrack` | |
-| Group tracks, and tracks inside a group: move, remove, duplicate | yes | no | not yet |
+| Audio, MIDI tracks: add (empty, named, colored, in a group or not), move, remove, duplicate (with or without clips) | yes | `AddTrack`, `MoveTrack`, `RemoveTrack`, `DuplicateTrack` | |
+| Tracks inside a group, nested groups included: add, move in, out and within, remove, duplicate | yes | `AddTrack`, `MoveTrack`, `RemoveTrack`, `DuplicateTrack` | the last track of a group is not removed or moved out |
+| Group tracks: add, move, remove, duplicate | yes | no | not yet |
 | Return tracks: add, move, remove | yes | no | out on purpose: every track's sends depend on them |
 | Audio clip: name, color, start, end, loop, start offset, Loop, disabled | yes | `EditClip` | |
 | Audio clip: end marker and the loop Live remembers while Loop is off (`OutMarker`, `HiddenLoopStart`, `HiddenLoopEnd`) | yes | `EditClip` | |

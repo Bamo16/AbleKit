@@ -6,7 +6,7 @@ namespace AbleKit.Tests.Sets;
 /// <summary>What must hold of a set after any clip edit, and what a clip plays, for the tests of clip placement.</summary>
 internal static partial class ClipInvariants
 {
-    [GeneratedRegex("<(?:\\w*Target|Pointee) Id=\"(\\d+)\"")]
+    [GeneratedRegex("<(?:[\\w.]*Target[s.\\d]*|Pointee) Id=\"(\\d+)\"")]
     private static partial Regex PointeeId { get; }
 
     [GeneratedRegex("<NextPointeeId Value=\"(\\d+)\" />")]
