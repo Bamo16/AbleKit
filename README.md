@@ -344,6 +344,34 @@ from memory.
 set without complaint is not something a test can show. Keep the backup, and open the result in Live
 before relying on it. Deleting a track leaves any routing that named it as it was.
 
+## Make a Live set from nothing
+
+`LiveSetEditor.Create()` starts from a blank set built into the library: no tracks beyond the main
+track, eight empty scenes, 120 BPM, 4/4. It is **the default set that Live 12 Lite 12.4.17 installs**
+(`Resources\Builtin\Templates\DefaultLiveSet.als`), a set Live wrote (Live 12.1, file format
+`12.0_12117`), with its four tracks and two return tracks removed. It holds no user name, path or
+plug-in reference. Live 12.4 opens it as it opens any older set. The tracks and clips AbleKit adds
+come from sets written by Live 12.4, so a created set mixes the two; that Live opens a set built
+this way is checked by opening it, not by a test.
+
+```csharp
+using AbleKit.Sets;
+
+var path = @"C:\Music\Ableton\Projects\Song Project\Song.als";
+
+var editor = LiveSetEditor.Create();
+var track = editor.AddTrack(TrackKind.Midi, 0, "Bass");
+
+editor.AddMidiClip(track, start: 0, end: 16, name: "Riff");
+editor.SaveAs(path);
+```
+
+`SaveAs` writes the set, edits included, to a new path, so any set can be a template: open it, change
+it, `SaveAs` a new name. It throws `IOException` and writes nothing when a file is already there, unless
+you pass `replace: true`, which copies the old file into its `Backup` folder first. The folder must
+exist. Afterwards the editor belongs to the new file, and `Save` writes there; the set it was opened
+from is untouched. A set from `Create` or `Parse` has no file until `SaveAs`.
+
 ## What AbleKit does with sets, and what it doesn't
 
 Where a thing is not edited, the last column says why: **out on
@@ -359,6 +387,8 @@ purpose**, with the reason, or **not yet**, which is listed in
 | Opening time signature | yes | `SetTimeSignature` | |
 | Time signature changes along the arrangement | yes | `ReplaceTimeSignatureChanges`, the whole list | |
 | Track volume, pan and sends, with their automation ([units and ranges](docs/set-mixer-automation.md)) | yes | `ReplaceVolumeAutomation`, `ReplacePanAutomation`, `ReplaceSendAutomation` | main track's volume and pan: not yet |
+| A new set from nothing (blank: no tracks, 120 BPM, 4/4) | n/a | `LiveSetEditor.Create` | |
+| Saving a set under a new path | n/a | `SaveAs`, which refuses to replace a file unless told to | |
 | Locators | yes | `AddLocator`, `EditLocator`, `RemoveLocator` | |
 | Audio, MIDI tracks: name, color, on/off, delay | yes | `EditTrack` | |
 | Audio, MIDI tracks: add (empty, named, colored, in a group or not), move, remove, duplicate (with or without clips) | yes | `AddTrack`, `MoveTrack`, `RemoveTrack`, `DuplicateTrack` | |

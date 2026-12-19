@@ -25,6 +25,9 @@ All notable changes to AbleKit are listed here, following
 
 ### Added
 
+- **New sets**: `LiveSetEditor.Create()` starts from a blank set built into the library (Live 12 Lite's
+  default set, written by Live 12.1, with its tracks removed: no tracks, 120 BPM, 4/4), and `SaveAs`
+  writes any set to a new path, refusing to replace a file unless `replace: true`.
 - **Audio clip fields**: `SetAudioClip` reads `OutMarker`, `HiddenLoopStart`, `HiddenLoopEnd`,
   `FadeInLength`, `FadeOutLength` (in beats; see `docs/set-clip-fades.md` for the measurements) and
   `CrossfadeIn`, and `ClipChanges` edits them. `ClipChanges` refuses a negative fade length.

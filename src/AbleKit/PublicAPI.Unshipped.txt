@@ -416,6 +416,7 @@ override AbleKit.Sets.TrackChanges.GetHashCode() -> int
 override AbleKit.Sets.TrackChanges.ToString() -> string!
 static AbleKit.Sets.ClipChanges.operator !=(AbleKit.Sets.ClipChanges? left, AbleKit.Sets.ClipChanges? right) -> bool
 static AbleKit.Sets.ClipChanges.operator ==(AbleKit.Sets.ClipChanges? left, AbleKit.Sets.ClipChanges? right) -> bool
+static AbleKit.Sets.LiveSetEditor.Create(System.TimeProvider? time = null) -> AbleKit.Sets.LiveSetEditor!
 static AbleKit.Sets.LiveSetEditor.Open(string! path, System.TimeProvider? time = null) -> AbleKit.Sets.LiveSetEditor!
 static AbleKit.Sets.LiveSetEditor.Parse(System.ReadOnlySpan<byte> als) -> AbleKit.Sets.LiveSetEditor!
 static AbleKit.Sets.TrackChanges.operator !=(AbleKit.Sets.TrackChanges? left, AbleKit.Sets.TrackChanges? right) -> bool
@@ -540,6 +541,7 @@ AbleKit.Sets.LiveSetEditor.Path.get -> string?
 AbleKit.Sets.LiveSetEditor.ReplaceClipSample(int trackId, int clipId, string! audioFile, int sampleRate, long frames) -> void
 AbleKit.Sets.LiveSetEditor.RemoveLocator(int locatorId) -> void
 AbleKit.Sets.LiveSetEditor.Save(string! backupLabel) -> bool
+AbleKit.Sets.LiveSetEditor.SaveAs(string! path, bool replace = false, string! backupLabel = "AbleKit") -> void
 AbleKit.Sets.LiveSetEditor.Set.get -> AbleKit.Sets.LiveSet!
 AbleKit.Sets.LiveSetEditor.SetTempo(double bpm) -> void
 AbleKit.Sets.LiveSetEditor.ToBytes() -> byte[]!

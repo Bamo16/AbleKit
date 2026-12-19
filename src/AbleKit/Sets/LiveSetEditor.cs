@@ -31,7 +31,7 @@ namespace AbleKit.Sets;
 /// </remarks>
 public sealed partial class LiveSetEditor
 {
-    private readonly string? _path;
+    private string? _path;
     private readonly TimeProvider _time;
 
     private byte[] _onDisk;
@@ -74,6 +74,16 @@ public sealed partial class LiveSetEditor
     /// <exception cref="InvalidDataException">The file is not a set this library reads.</exception>
     public static LiveSetEditor Open(string path, TimeProvider? time = null) =>
         new(path, ReadShared(path), time);
+
+    /// <summary>
+    /// Starts a new set from the blank one built into the library: no tracks beyond the main track,
+    /// eight empty scenes, 120 BPM, 4/4. It is the set Live 12 Lite's installer ships as its default
+    /// (written by Live 12.1), with no track, plug-in, path or user setting in it. It has no file yet:
+    /// take it with <see cref="ToBytes"/> or write it with <see cref="SaveAs"/>.
+    /// </summary>
+    /// <param name="time">The clock that stamps backups; the system clock when null.</param>
+    public static LiveSetEditor Create(TimeProvider? time = null) =>
+        new(null, SetFile.Compress(Template("BlankSet.xml") + "\n"), time);
 
     /// <summary>Opens a set already in memory to edit; it cannot be saved, only taken with <see cref="ToBytes"/>.</summary>
     /// <exception cref="InvalidDataException">The bytes are not a set this library reads.</exception>
@@ -126,6 +136,62 @@ public sealed partial class LiveSetEditor
         _saved = _xml.Text;
 
         return true;
+    }
+
+    /// <summary>
+    /// Writes the set, edits included, to a new path, so any set can serve as a template. The set it
+    /// was opened from is not touched, and afterwards this editor is the new file's: <see cref="Path"/>
+    /// is <paramref name="path"/> and <see cref="Save"/> writes there.
+    /// A file already at <paramref name="path"/> is not replaced unless <paramref name="replace"/> is
+    /// set, and then it is copied into its project's <c>Backup</c> folder first, as <see cref="Save"/> does.
+    /// The set must read back, and the file is written beside the path and swapped in, so a failure
+    /// leaves nothing half written. Works for a set opened from bytes or made by <see cref="Create"/>.
+    /// </summary>
+    /// <param name="path">Where to write; its folder must exist.</param>
+    /// <param name="replace">Whether a file already at <paramref name="path"/> may be replaced.</param>
+    /// <param name="backupLabel">Who is saving, put in the name of the backup of a replaced file.</param>
+    /// <exception cref="ArgumentException"><paramref name="path"/> is empty, or <paramref name="backupLabel"/> cannot be in a file name.</exception>
+    /// <exception cref="IOException">
+    /// A file is already at <paramref name="path"/> and <paramref name="replace"/> is not set (nothing is
+    /// written), or the file cannot be written.
+    /// </exception>
+    /// <exception cref="DirectoryNotFoundException">The folder of <paramref name="path"/> does not exist.</exception>
+    /// <exception cref="InvalidDataException">The edited text no longer reads as a set. Nothing is written.</exception>
+    public void SaveAs(string path, bool replace = false, string backupLabel = "AbleKit")
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        SetFile.CheckLabel(backupLabel);
+
+        var target = System.IO.Path.GetFullPath(path);
+
+        if (!Directory.Exists(System.IO.Path.GetDirectoryName(target)))
+            throw new DirectoryNotFoundException($"The folder of '{target}' does not exist.");
+
+        if (!replace && File.Exists(target))
+            throw new IOException($"'{target}' already exists; nothing was saved.");
+
+        _ = Set;
+
+        var bytes = IsChanged ? SetFile.Compress(_xml.Text) : _onDisk;
+        var temporary = $"{target}.tmp";
+
+        try
+        {
+            File.WriteAllBytes(temporary, bytes);
+
+            if (replace && File.Exists(target))
+                SetFile.Backup(target, backupLabel, _time);
+
+            File.Move(temporary, target, overwrite: replace);
+        }
+        finally
+        {
+            File.Delete(temporary);
+        }
+
+        _path = target;
+        _onDisk = bytes;
+        _saved = _xml.Text;
     }
 
     /// <summary>
