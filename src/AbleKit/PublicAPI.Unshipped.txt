@@ -725,6 +725,7 @@ AbleKit.Sets.ClipChanges.HiddenLoopStart.get -> double?
 AbleKit.Sets.ClipChanges.HiddenLoopStart.init -> void
 AbleKit.Sets.ClipChanges.OutMarker.get -> double?
 AbleKit.Sets.ClipChanges.OutMarker.init -> void
+AbleKit.Sets.LiveSetEditor.SetArrangementLoop(double start, double length, double? playFrom = null) -> void
 AbleKit.Sets.LiveSetEditor.SetTimeSignature(int numerator, int denominator) -> void
 AbleKit.Sets.MidiClipChanges
 AbleKit.Sets.MidiClipChanges.<Clone>$() -> AbleKit.Sets.MidiClipChanges!

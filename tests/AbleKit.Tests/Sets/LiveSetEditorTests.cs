@@ -539,6 +539,28 @@ public sealed class LiveSetEditorTests : IDisposable
     }
 
     [Fact]
+    public void The_arrangement_loop_and_play_position_are_written_to_the_transport()
+    {
+        var editor = LiveSetEditor.Create();
+
+        editor.SetArrangementLoop(176, 32, 184);
+
+        var lines = Lines(editor.ToXml());
+
+        Assert.Contains("<LoopOn Value=\"true\" />", lines);
+        Assert.Contains("<LoopStart Value=\"176\" />", lines);
+        Assert.Contains("<LoopLength Value=\"32\" />", lines);
+        Assert.Contains("<CurrentTime Value=\"184\" />", lines);
+
+        editor.SetArrangementLoop(8, 16);
+
+        Assert.Contains("<CurrentTime Value=\"8\" />", Lines(editor.ToXml()));
+        Assert.Throws<ArgumentException>(() => editor.SetArrangementLoop(0, 0));
+        Assert.Throws<ArgumentException>(() => editor.SetArrangementLoop(-1, 4));
+        Assert.Throws<ArgumentException>(() => editor.SetArrangementLoop(0, 4, double.NaN));
+    }
+
+    [Fact]
     public void The_markers_fades_and_crossfade_of_a_clip_change_one_line_each()
     {
         var (removed, added, set) = Edit(e =>

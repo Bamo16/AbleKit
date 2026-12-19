@@ -246,6 +246,36 @@ public sealed partial class LiveSetEditor
     }
 
     /// <summary>
+    /// Turns the arrangement loop on over <paramref name="start"/> to <paramref name="start"/> plus
+    /// <paramref name="length"/> beats and puts the play position (Live's start marker) at
+    /// <paramref name="playFrom"/>, so that pressing play loops that stretch.
+    /// </summary>
+    /// <param name="start">The loop's first beat, 0 or more.</param>
+    /// <param name="length">The loop's length in beats, more than 0.</param>
+    /// <param name="playFrom">Where play starts, in beats; the loop's start when omitted.</param>
+    /// <exception cref="ArgumentException">A value is not finite, <paramref name="start"/> or <paramref name="playFrom"/> is negative, or <paramref name="length"/> is not positive.</exception>
+    public void SetArrangementLoop(double start, double length, double? playFrom = null)
+    {
+        var from = playFrom ?? start;
+
+        Finite(start, nameof(start));
+        Finite(length, nameof(length));
+        Finite(from, nameof(playFrom));
+
+        if (start < 0 || from < 0 || length <= 0)
+            throw new ArgumentException("the loop starts at 0 or later and has a positive length");
+
+        var transport = _xml.Need(LiveSetNode(), "Transport");
+
+        Commit([
+            _xml.SetValue(transport, "LoopOn", "true"),
+            _xml.SetValue(transport, "LoopStart", SetXml.Number(start)),
+            _xml.SetValue(transport, "LoopLength", SetXml.Number(length)),
+            _xml.SetValue(transport, "CurrentTime", SetXml.Number(from)),
+        ]);
+    }
+
+    /// <summary>
     /// The changes that put <paramref name="raw"/> in a main track control's manual value and in its
     /// opening automation event, the last at or before beat 0.
     /// </summary>
