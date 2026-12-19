@@ -1,0 +1,365 @@
+#:project ../../src/AbleKit/AbleKit.csproj
+
+// Builds the check sets of issue #11 into one folder: A (from nothing), B (a Live template with
+// returns and devices) and C (a copy of one of Bamo's sets with groups). It also keeps a copy of
+// each as written (_as-written) for the comparison after Live has saved them.
+//
+//   dotnet run tools/live-check/build.cs -- <output folder> <folder with the source samples>
+//
+// The output folder must already hold: A\Samples (If Only 40s.flac, Silence 2s.flac, the Dirt Man
+// Instrumental flac with its .asd) and "Outside samples" (Outside If Only 24s.flac, Outside If Only 24s
+// (replacement).flac, the Dirt Man Vocal flac with its .asd). The script never writes to a real set.
+
+using System.Diagnostics;
+using System.Globalization;
+using System.Text.RegularExpressions;
+using AbleKit.Analysis;
+using AbleKit.Sets;
+
+var root = Path.GetFullPath(args[0]);
+var coreLibrary = @"C:\ProgramData\Ableton\Live 12 Lite\Resources\Core Library";
+var gucci =
+    @"P:\RYAN\Ableton\Projects\Internet Gucci (S3RL x Kreayshawn) Project\Internet Gucci (S3RL x Kreayshawn).als";
+var template = Path.Combine(coreLibrary, "Templates", "Quick Start Beat.als");
+var epiano = Path.Combine(
+    coreLibrary,
+    "Devices",
+    "Instruments",
+    "Simpler",
+    "Piano & Keys",
+    "E-Piano Cheap.adv"
+);
+var reverb = Path.Combine(
+    coreLibrary,
+    "Devices",
+    "Audio Effects",
+    "Reverb",
+    "Room",
+    "Ambience.adv"
+);
+var drift = LivePresets.DefaultInstruments().First(p => p.Name == "Drift").Path;
+var asWritten = Path.Combine(root, "_as-written");
+
+Directory.CreateDirectory(asWritten);
+
+(string File, int Rate, long Frames) Audio(string path)
+{
+    var psi = new ProcessStartInfo("ffprobe")
+    {
+        RedirectStandardOutput = true,
+        ArgumentList =
+        {
+            "-v",
+            "error",
+            "-select_streams",
+            "a:0",
+            "-show_entries",
+            "stream=sample_rate,duration_ts",
+            "-of",
+            "csv=p=0",
+            path,
+        },
+    };
+    using var p = Process.Start(psi)!;
+    var parts = p.StandardOutput.ReadToEnd().Trim().Split(',');
+    p.WaitForExit();
+    return (
+        path,
+        int.Parse(parts[0], CultureInfo.InvariantCulture),
+        long.Parse(parts[1], CultureInfo.InvariantCulture)
+    );
+}
+
+int AddClip(LiveSetEditor e, int track, (string File, int Rate, long Frames) a, double start) =>
+    e.AddAudioClip(track, a.File, start, a.Rate, a.Frames).ClipIds[0];
+
+// The set is saved once under a scratch name beside its final one so that clips added to it get
+// the paths relative to the project folder that Live writes; the scratch file is removed.
+void Finish(LiveSetEditor e, string folder, string name, string scratch)
+{
+    var final = Path.Combine(folder, name + ".als");
+
+    if (File.Exists(final))
+        File.Delete(final);
+
+    e.SaveAs(final);
+    File.Delete(scratch);
+    File.Copy(final, Path.Combine(asWritten, name + ".als"), overwrite: true);
+
+    var folderBackup = Path.Combine(folder, "Backup");
+
+    if (Directory.Exists(folderBackup))
+        Directory.Delete(folderBackup, recursive: true);
+}
+
+LiveSetEditor Start(LiveSetEditor e, string folder)
+{
+    var scratch = Path.Combine(folder, "_build.als");
+
+    if (File.Exists(scratch))
+        File.Delete(scratch);
+
+    e.SaveAs(scratch);
+
+    return e;
+}
+
+var inside = Path.Combine(root, "A", "Samples");
+var outside = Path.Combine(root, "Outside samples");
+var ifOnly = Audio(Path.Combine(inside, "If Only 40s.flac"));
+var silence = Audio(Path.Combine(inside, "Silence 2s.flac"));
+var dirtMan = Audio(Path.Combine(inside, "Carter Vail - Dirt Man (Instrumental - Full).flac"));
+var outsideIfOnly = Audio(Path.Combine(outside, "Outside If Only 24s.flac"));
+var replacement = Audio(Path.Combine(outside, "Outside If Only 24s (replacement).flac"));
+var vocal = Audio(Path.Combine(outside, "Carter Vail - Dirt Man (Vocal - Full).flac"));
+
+// ---------------------------------------------------------------- Set A
+{
+    var folder = Path.Combine(root, "A");
+    var e = Start(LiveSetEditor.Create(), folder);
+    var scratch = Path.Combine(folder, "_build.als");
+
+    var t0 = e.AddTrack(TrackKind.Audio, 0, "1 Original uncut", 14);
+    var t1 = e.AddTrack(TrackKind.Audio, 1, "2 Cut at start", 22);
+    var t2 = e.AddTrack(TrackKind.Audio, 2, "3 Split in middle", 25);
+    var t3 = e.AddTrack(TrackKind.Audio, 3, "4 Warped asd, fades", 8);
+    var t4 = e.AddTrack(TrackKind.Midi, 4, "5 Chord Drift Reverb", 13);
+    var t5 = e.AddTrack(TrackKind.Midi, 5, "6 Simpler", 19);
+    var t6 = e.AddTrack(TrackKind.Audio, 6, "7 Outside, replaced", 5);
+
+    // The unwarped trio: one clip, uncut; a copy with its first 2 s covered; a copy cut in the middle.
+    var original = AddClip(e, t0, ifOnly, 0);
+    var copy1 = e.DuplicateClip(t0, original, 0, t1).ClipIds[0];
+    var copy2 = e.DuplicateClip(t0, original, 0, t2).ClipIds[0];
+
+    Console.WriteLine($"A original {Describe(e, t0)}");
+    AddClip(e, t1, silence, 0);
+    AddClip(e, t2, silence, 16);
+    Console.WriteLine($"A cut start {Describe(e, t1)}");
+    Console.WriteLine($"A split {Describe(e, t2)}");
+
+    // The warped clip from its .asd, then a second one touching it with a crossfade, then a third.
+    var warped = AddClip(e, t3, dirtMan, 96);
+    var first = e.Set.Tracks.First(t => t.Id == t3).AudioClips.Single();
+    Console.WriteLine(
+        $"A warped (asd) start={first.Start} end={first.End} loop={first.LoopStart}-{first.LoopEnd} looped={first.IsLooped} out={first.OutMarker} warp={first.Warp.IsWarped} markers={first.Warp.Markers.Count}"
+    );
+    e.EditClip(
+        t3,
+        warped,
+        new()
+        {
+            End = 112,
+            FadeInLength = 2,
+            FadeOutLength = 4,
+        }
+    );
+    var second = AddClip(e, t3, dirtMan, 112);
+    e.EditClip(
+        t3,
+        second,
+        new()
+        {
+            End = 128,
+            FadeInLength = 4,
+            CrossfadeIn = true,
+            FadeOutLength = 0,
+        }
+    );
+    var third = AddClip(e, t3, dirtMan, 128);
+    e.EditClip(
+        t3,
+        third,
+        new()
+        {
+            End = 144,
+            IsLooped = false,
+            OutMarker = first.LoopStart + 16,
+            HiddenLoopStart = first.LoopStart + 4,
+            HiddenLoopEnd = first.LoopStart + 12,
+            FadeOutLength = 2,
+        }
+    );
+
+    // MIDI.
+    var chord = e.AddMidiClip(t4, 152, 156, "Chord").ClipIds[0];
+    e.ReplaceMidiNotes(
+        t4,
+        chord,
+        [
+            new(60, 0, 2, 127),
+            new(64, 0, 2, 80),
+            new(67, 0, 2, 30),
+            new(72, 2, 1, 100, IsMuted: true),
+            new(48, -1, 1, 100),
+            new(55, 5, 1, 100),
+        ]
+    );
+    e.AddDevice(t4, drift);
+    e.AddDevice(t4, reverb);
+
+    var keys = e.AddMidiClip(t5, 160, 164, "Keys").ClipIds[0];
+    e.ReplaceMidiNotes(t5, keys, [new(60, 0, 1), new(64, 1, 1), new(67, 2, 1), new(72, 3, 1)]);
+    e.AddDevice(t5, epiano);
+
+    // A sample outside the project folder, then swapped for another.
+    var outClip = AddClip(e, t6, outsideIfOnly, 168);
+    e.ReplaceClipSample(t6, outClip, replacement.File, replacement.Rate, replacement.Frames);
+    e.EditClip(t6, outClip, new() { Name = "Replaced sample" });
+
+    // Mixer automation: volume with a ramp, a step and a curve; pan with a ramp and a step.
+    e.ReplaceVolumeAutomation(
+        t3,
+        new(
+            1,
+            [
+                new(100, 1),
+                new(108, 0.25),
+                new(116, 0.25),
+                new(116, 1),
+                new(140, 0.1, new AutomationCurve(0.2, 0.9, 0.8, 0.1)),
+            ]
+        )
+    );
+    e.ReplacePanAutomation(t6, new(-1, [new(176, -1), new(192, 1), new(200, 1), new(200, 0)]));
+
+    // Tempo: hold 120, ramp to 150, hold, jump to 100. Time signature: 3/4, then 6/8.
+    e.ReplaceTempoChanges([new(232, 120), new(264, 150), new(296, 150), new(296, 100)]);
+    e.ReplaceTimeSignatureChanges([new(3, 4, 304), new(6, 8, 316)]);
+
+    e.AddLocator(0, "A1 tracks 1-3 play one song, no echo");
+    e.AddLocator(4, "A2 track 2 sound starts, in step with 1");
+    e.AddLocator(16, "A3 track 3 silent until 20");
+    e.AddLocator(20, "A4 track 3 back, in step with 1");
+    e.AddLocator(96, "A5 track 4 fades in");
+    e.AddLocator(100, "A6 track 4 volume falls to 108");
+    e.AddLocator(112, "A7 crossfade into clip 2");
+    e.AddLocator(116, "A8 track 4 volume steps up");
+    e.AddLocator(128, "A9 clip 3: Loop off, hidden loop 8-16");
+    e.AddLocator(152, "A10 chord C3 E3 G3, C3 loudest");
+    e.AddLocator(160, "A11 Simpler plays C3 E3 G3 C4");
+    e.AddLocator(168, "A12 track 7 other sample; pan sweeps");
+    e.AddLocator(232, "A13 tempo 120 rises to 150 at 264");
+    e.AddLocator(296, "A14 tempo drops to 100");
+    e.AddLocator(304, "A15 3/4, then 6/8 at 316");
+
+    Finish(e, folder, "A", scratch);
+}
+
+// ---------------------------------------------------------------- Set B
+{
+    var folder = Path.Combine(root, "B");
+    var e = Start(LiveSetEditor.Parse(File.ReadAllBytes(template)), folder);
+    var scratch = Path.Combine(folder, "_build.als");
+    var count = e.Set.Tracks.Count(t => t.Kind != TrackKind.Return);
+
+    e.SetTimeSignature(3, 4);
+
+    var audioA = e.AddTrack(TrackKind.Audio, count, "5 Added audio", 17);
+    var audioB = e.AddTrack(TrackKind.Audio, count + 1, "6 Duplicate here", 30);
+    var midi = e.AddTrack(TrackKind.Midi, count + 2, "7 Added MIDI", 4);
+
+    var clip = AddClip(e, audioA, vocal, 0);
+    var live = e.Set.Tracks.First(t => t.Id == audioA).AudioClips.Single();
+    Console.WriteLine(
+        $"B vocal asd start={live.Start} end={live.End} warped={live.Warp.IsWarped} loop={live.LoopStart}-{live.LoopEnd}"
+    );
+    e.EditClip(audioA, clip, new() { End = 32 });
+    e.DuplicateClip(audioA, clip, 0, audioB);
+
+    var notes = e.AddMidiClip(midi, 0, 8, "Notes").ClipIds[0];
+    e.ReplaceMidiNotes(midi, notes, [new(60, 0, 2), new(67, 2, 2), new(64, 4, 2), new(72, 6, 2)]);
+    e.AddDevice(midi, epiano);
+
+    // Send A (the first return) on the added audio track: ramp up, a step down, a curve.
+    e.ReplaceSendAutomation(
+        audioA,
+        0,
+        new(
+            0.0003162277571,
+            [
+                new(8, 0.0003162277571),
+                new(16, 1),
+                new(24, 1),
+                new(24, 0.25),
+                new(32, 0.5, new AutomationCurve(0.2, 0.9, 0.8, 0.1)),
+            ]
+        )
+    );
+    e.ReplaceVolumeAutomation(audioB, new(1, [new(8, 1), new(16, 0.3), new(24, 0.3), new(24, 1)]));
+    e.ReplacePanAutomation(audioB, new(0, [new(8, 0), new(16, -1), new(24, -1), new(24, 1)]));
+
+    e.AddLocator(0, "B1 track 5 vocal, warped by its .asd");
+    e.AddLocator(8, "B2 track 5 send A starts rising");
+    e.AddLocator(16, "B3 send A full; track 6 pan left");
+    e.AddLocator(24, "B4 send A steps down; track 6 jumps");
+    e.AddLocator(32, "B5 track 5 clip ends");
+
+    Finish(e, folder, "B", scratch);
+}
+
+// ---------------------------------------------------------------- Set C
+{
+    var folder = Path.Combine(root, "C");
+    var e = Start(LiveSetEditor.Parse(File.ReadAllBytes(gucci)), folder);
+    var scratch = Path.Combine(folder, "_build.als");
+
+    // Ids in Internet Gucci: groups 30 (S3RL: INST 23, VOX 29) and 31 (KREAY: VOX 24, ONEBIGROOM 27).
+    int Index(int id) => e.Set.Tracks.ToList().FindIndex(t => t.Id == id);
+    int LastIndexOf(int group) =>
+        e.Set.Tracks.ToList().FindLastIndex(t => t.Id == group || t.GroupId == group);
+
+    e.RemoveTrack(27);
+
+    var newAudio = e.AddTrack(TrackKind.Audio, Index(30) + 1, "NEW audio", 17, groupId: 30);
+    var newMidi = e.AddTrack(TrackKind.Midi, LastIndexOf(31) + 1, "NEW MIDI", 4, groupId: 31);
+
+    AddClip(e, newAudio, outsideIfOnly, 0);
+
+    var notes = e.AddMidiClip(newMidi, 0, 4, "Notes").ClipIds[0];
+    e.ReplaceMidiNotes(
+        newMidi,
+        notes,
+        [new(60, 0, 1), new(67, 1, 1), new(64, 2, 1), new(72, 3, 1)]
+    );
+    e.AddDevice(newMidi, drift);
+
+    // VOX 29 leaves S3RL and goes to the start of KREAY; INST 23 leaves S3RL for the end of the set.
+    e.MoveTrack(29, Index(31), 31);
+    e.MoveTrack(23, e.Set.Tracks.Count - 1);
+    // Within KREAY: VOX 24 moves to the front, ahead of VOX 29.
+    e.MoveTrack(24, Index(31) + 1, 31);
+
+    foreach (var t in e.Set.Tracks)
+        Console.WriteLine($"C {t.Id} {t.Kind} '{t.Name}' group={t.GroupId}");
+
+    e.AddLocator(0, "C1 NEW audio plays through S3RL");
+    e.AddLocator(8, "C2 NEW MIDI through KREAY");
+
+    Finish(e, folder, "C", scratch);
+}
+
+// ---------------------------------------------------------------- Checks
+var pointee = new Regex("<(?:[\\w.]*Target[s.\\d]*|Pointee) Id=\"(\\d+)\"");
+
+foreach (var name in new[] { "A", "B", "C" })
+{
+    var path = Path.Combine(root, name, name + ".als");
+    var set = LiveSet.Read(path);
+    var xml = LiveSetEditor.Open(path).ToXml();
+    var ids = pointee.Matches(xml).Select(m => m.Groups[1].Value).ToList();
+    var dup = ids.GroupBy(i => i).Count(g => g.Count() > 1);
+
+    Console.WriteLine(
+        $"{name}: reads back, {set.Tracks.Count} tracks, {set.Locators.Count} locators, {ids.Count} pointees, {dup} repeated, {set.Creator}"
+    );
+}
+
+string Describe(LiveSetEditor e, int track) =>
+    string.Join(
+        " | ",
+        e.Set.Tracks.First(t => t.Id == track)
+            .AudioClips.Select(c =>
+                $"{c.Name} {c.Start}-{c.End} loop {c.LoopStart}-{c.LoopEnd} off {c.StartOffset} out {c.OutMarker} warp={c.Warp.IsWarped}"
+            )
+    );
