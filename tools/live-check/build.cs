@@ -70,6 +70,14 @@ Directory.CreateDirectory(asWritten);
     );
 }
 
+// The clips of the A family play at -6 dB (gain 0.5), so that nothing clips the main.
+int AddQuiet(LiveSetEditor e, int track, (string File, int Rate, long Frames) a, double start)
+{
+    var id = AddClip(e, track, a, start);
+    e.EditClip(track, id, new() { Gain = 0.5 });
+    return id;
+}
+
 int AddClip(LiveSetEditor e, int track, (string File, int Rate, long Frames) a, double start) =>
     e.AddAudioClip(track, a.File, start, a.Rate, a.Frames).ClipIds[0];
 
@@ -125,9 +133,15 @@ void BuildA(
     bool midi,
     bool automation,
     (double Start, double Length)? loop = null,
-    int? only = null
+    int? only = null,
+    double? tempo = null
 )
 {
+    // Levels: every real clip plays at -6 dB, and the two copies of the trio (tracks 2 and 3) at
+    // gain 0, so one song is audible at a time and the main stays under 0 dBFS. The clips still
+    // load, decode and play, so the code path is the same as at full gain.
+    var scale = tempo is { } bpm ? bpm / 120 : 1;
+
     var trio = audio && only is null;
     var warpedTrack = audio && only is null or 3;
     var outsideTrack = audio && only is null or 6;
@@ -146,13 +160,15 @@ void BuildA(
     if (trio)
     {
         // The unwarped trio: one clip, uncut; a copy with its first 2 s covered; a copy cut in the middle.
-        var original = AddClip(e, t0, ifOnly, 0);
+        var original = AddQuiet(e, t0, ifOnly, 0);
         var copy1 = e.DuplicateClip(t0, original, 0, t1).ClipIds[0];
         var copy2 = e.DuplicateClip(t0, original, 0, t2).ClipIds[0];
+        e.EditClip(t1, copy1, new() { Gain = 0 });
+        e.EditClip(t2, copy2, new() { Gain = 0 });
 
         Console.WriteLine($"A original {Describe(e, t0)}");
-        AddClip(e, t1, silence, 0);
-        AddClip(e, t2, silence, 16);
+        AddQuiet(e, t1, silence, 0);
+        AddQuiet(e, t2, silence, 16);
         Console.WriteLine($"A cut start {Describe(e, t1)}");
         Console.WriteLine($"A split {Describe(e, t2)}");
     }
@@ -160,7 +176,7 @@ void BuildA(
     if (warpedTrack)
     {
         // The warped clip from its .asd, then a second one touching it with a crossfade, then a third.
-        var warped = AddClip(e, t3, dirtMan, 96);
+        var warped = AddQuiet(e, t3, dirtMan, 96);
         var first = e.Set.Tracks.First(t => t.Id == t3).AudioClips.Single();
         Console.WriteLine(
             $"A warped (asd) start={first.Start} end={first.End} loop={first.LoopStart}-{first.LoopEnd} looped={first.IsLooped} out={first.OutMarker} warp={first.Warp.IsWarped} markers={first.Warp.Markers.Count}"
@@ -175,7 +191,7 @@ void BuildA(
                 FadeOutLength = 4,
             }
         );
-        var second = AddClip(e, t3, dirtMan, 112);
+        var second = AddQuiet(e, t3, dirtMan, 112);
         e.EditClip(
             t3,
             second,
@@ -187,7 +203,7 @@ void BuildA(
                 FadeOutLength = 0,
             }
         );
-        var third = AddClip(e, t3, dirtMan, 128);
+        var third = AddQuiet(e, t3, dirtMan, 128);
         e.EditClip(
             t3,
             third,
@@ -230,15 +246,15 @@ void BuildA(
     if (outsideTrack)
     {
         // A sample outside the project folder, then swapped for another.
-        var outClip = AddClip(e, t6, outsideIfOnly, 168);
+        var outClip = AddQuiet(e, t6, outsideIfOnly, 168);
         e.ReplaceClipSample(t6, outClip, replacement.File, replacement.Rate, replacement.Frames);
         e.EditClip(t6, outClip, new() { Name = "Replaced sample" });
     }
 
     if (!audio && automation)
     {
-        AddClip(e, t3, silence, 96);
-        AddClip(e, t6, silence, 168);
+        AddQuiet(e, t3, silence, 96);
+        AddQuiet(e, t6, silence, 168);
     }
 
     if (automation && only is null or 3)
@@ -268,16 +284,21 @@ void BuildA(
     if (automation && only is null)
     {
         // Tempo: hold 120, ramp to 150, hold, jump to 100. Time signature: 3/4, then 6/8.
-        e.ReplaceTempoChanges([new(232, 120), new(264, 150), new(296, 150), new(296, 100)]);
+        e.ReplaceTempoChanges([
+            new(232, 120 * scale),
+            new(264, 150 * scale),
+            new(296, 150 * scale),
+            new(296, 100 * scale),
+        ]);
         e.ReplaceTimeSignatureChanges([new(3, 4, 304), new(6, 8, 316)]);
     }
 
     if (trio)
     {
         e.AddLocator(0, "A1 tracks 1-3 play one song, no echo");
-        e.AddLocator(4, "A2 track 2 sound starts, in step with 1");
-        e.AddLocator(16, "A3 track 3 silent until 20");
-        e.AddLocator(20, "A4 track 3 back, in step with 1");
+        e.AddLocator(4, "A2 track 2 (gain 0, silent) starts");
+        e.AddLocator(16, "A3 track 3 (gain 0) silent until 20");
+        e.AddLocator(20, "A4 track 3 (gain 0) back");
     }
 
     if (trio)
@@ -307,6 +328,9 @@ void BuildA(
         e.AddLocator(304, "A15 3/4, then 6/8 at 316");
     }
 
+    if (tempo is { } t)
+        e.SetTempo(t);
+
     if (loop is { } l)
     {
         e.AddLocator(l.Start, "START: press play, let it loop for 1 minute");
@@ -328,6 +352,15 @@ BuildA("A3", audio: false, midi: true, automation: false);
 BuildA("R0", audio: true, midi: true, automation: true, loop: (176, 32));
 BuildA("R1", audio: true, midi: false, automation: true, loop: (176, 32), only: 6);
 BuildA("R2", audio: true, midi: false, automation: true, loop: (96, 48), only: 3);
+
+// R3 to R5 pair A's parts, over bars 37-53 (beats 144-208: the MIDI clips at bars 39-43, track 7 and
+// its pan step at bar 51) at tempo 240, so a pass is 16 s. R3 = A2 + A3 (automation, MIDI, devices; no
+// real audio), R4 = A1 + A3 (real audio, MIDI, devices; no automation), R5 = A1 + A2 (real audio,
+// automation; no MIDI). Where automation is present the tempo points are doubled (240, 300, 300,
+// 200) so the first one agrees with the set tempo; they and the time signatures lie after the loop.
+BuildA("R3", audio: false, midi: true, automation: true, loop: (144, 64), tempo: 240);
+BuildA("R4", audio: true, midi: true, automation: false, loop: (144, 64), tempo: 240);
+BuildA("R5", audio: true, midi: false, automation: true, loop: (144, 64), tempo: 240);
 
 // ---------------------------------------------------------------- Set B
 {
@@ -425,7 +458,7 @@ BuildA("R2", audio: true, midi: false, automation: true, loop: (96, 48), only: 3
 // ---------------------------------------------------------------- Checks
 var pointee = new Regex("<(?:[\\w.]*Target[s.\\d]*|Pointee) Id=\"(\\d+)\"");
 
-foreach (var name in new[] { "A", "A1", "A2", "A3", "R0", "R1", "R2", "B", "C" })
+foreach (var name in new[] { "A", "A1", "A2", "A3", "R0", "R1", "R2", "R3", "R4", "R5", "B", "C" })
 {
     var path = Path.Combine(root, name[0] is 'A' or 'R' ? "A" : name, name + ".als");
     var set = LiveSet.Read(path);
