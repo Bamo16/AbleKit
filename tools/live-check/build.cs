@@ -12,6 +12,7 @@
 
 using System.Diagnostics;
 using System.Globalization;
+using System.Text;
 using System.Text.RegularExpressions;
 using AbleKit.Analysis;
 using AbleKit.Sets;
@@ -120,6 +121,12 @@ var dirtMan = Audio(Path.Combine(inside, "Carter Vail - Dirt Man (Instrumental -
 var outsideIfOnly = Audio(Path.Combine(outside, "Outside If Only 24s.flac"));
 var replacement = Audio(Path.Combine(outside, "Outside If Only 24s (replacement).flac"));
 var vocal = Audio(Path.Combine(outside, "Carter Vail - Dirt Man (Vocal - Full).flac"));
+
+if (args.Contains("--s-only"))
+{
+    BuildStressSets();
+    return;
+}
 
 // ---------------------------------------------------------------- Set A and its splits
 // A is everything. A1 keeps the audio and cut edits, A2 the tempo, time signature and mixer
@@ -455,12 +462,238 @@ BuildA("R5", audio: true, midi: false, automation: true, loop: (144, 64), tempo:
     Finish(e, folder, "C", scratch);
 }
 
+// ---------------------------------------------------------------- Stress sets S1-S4
+// A2 crashes Live's UI thread, rarely, with automation lanes showing. Each S set amplifies one suspect
+// (same-time tempo steps, meter changes, same-time mixer steps) and S4 is the control (the same density
+// as ramps only), so the set that holds the trigger crashes fast. All of them: silence clips only, an
+// 8 bar arrangement loop from bar 1, loop on, automation mode on with the automated parameter's lane
+// showing on every automated track and on Main.
+//
+// Lane indices (SelectedEnvelope) are inferred from Live's own saves: an audio track's list is Track
+// Activator 0, Volume 1, Pan 2 (a guess from one save); the main track's default, 4, is Song Tempo;
+// Time Signature (5) is a guess. The mode flag and the lane shape are as Live wrote them.
+// `--s-only` after the two folders builds only these (the other sets stay as they are).
+void BuildStressSets()
+{
+    var sFolder = Path.Combine(root, "S");
+    Directory.CreateDirectory(Path.Combine(sFolder, "Samples"));
+    File.Copy(silence.File, Path.Combine(sFolder, "Samples", "Silence 2s.flac"), overwrite: true);
+    var sSilence = Audio(Path.Combine(sFolder, "Samples", "Silence 2s.flac"));
+
+    void BuildS(
+        string name,
+        int tracks,
+        Func<IEnumerable<TempoChange>>? tempo,
+        Func<IReadOnlyList<AbleKit.Analysis.TimeSignature>>? meter,
+        Func<(MixerControl Volume, MixerControl Pan)>? mixer,
+        int mainLane
+    )
+    {
+        var e = Start(LiveSetEditor.Create(), sFolder);
+        var scratch = Path.Combine(sFolder, "_build.als");
+
+        for (var i = 0; i < tracks; i++)
+        {
+            var t = e.AddTrack(TrackKind.Audio, i, $"{i + 1} Silence", 14);
+            AddQuiet(e, t, sSilence, 0);
+
+            if (mixer is not null)
+            {
+                var (v, p) = mixer();
+                e.ReplaceVolumeAutomation(t, v);
+                e.ReplacePanAutomation(t, p);
+            }
+        }
+
+        if (tempo is not null)
+            e.ReplaceTempoChanges(tempo().ToList());
+
+        if (meter is not null)
+            e.ReplaceTimeSignatureChanges(meter());
+
+        e.SetArrangementLoop(0, 32);
+        var final = Path.Combine(sFolder, name + ".als");
+
+        if (File.Exists(final))
+            File.Delete(final);
+
+        e.SaveAs(final);
+        File.Delete(scratch);
+        ShowLanes(final, mixer is not null ? [1, 2] : [], mainLane);
+        File.Copy(final, Path.Combine(asWritten, name + ".als"), overwrite: true);
+
+        var backup = Path.Combine(sFolder, "Backup");
+
+        if (Directory.Exists(backup))
+            Directory.Delete(backup, recursive: true);
+    }
+
+    // Puts Live in automation mode, gives each audio track a lane per entry of trackLanes and the main
+    // track one for mainLane. Tracks with no entries keep Live's default lane.
+    void ShowLanes(string path, int[] trackLanes, int mainLane)
+    {
+        string text;
+
+        using (
+            var gz = new System.IO.Compression.GZipStream(
+                File.OpenRead(path),
+                System.IO.Compression.CompressionMode.Decompress
+            )
+        )
+        using (var r = new StreamReader(gz))
+            text = r.ReadToEnd();
+
+        string Lanes(int[] envs) =>
+            string.Concat(
+                envs.Select(
+                    (env, i) =>
+                        $"<AutomationLane Id=\"{i}\"><SelectedDevice Value=\"1\" /><SelectedEnvelope Value=\"{env}\" /><IsContentSelectedInDocument Value=\"false\" /><LaneHeight Value=\"68\" /></AutomationLane>"
+                )
+            );
+
+        var lane = new Regex(
+            "(<AutomationLanes>\\s*<AutomationLanes>)\\s*<AutomationLane Id=\"0\">.*?</AutomationLane>",
+            RegexOptions.Singleline
+        );
+        var starts = Regex
+            .Matches(text, "<(?:AudioTrack|MainTrack) ")
+            .Select(m => m.Index)
+            .Append(text.Length)
+            .ToList();
+        var parts = new List<string> { text[..starts[0]] };
+
+        for (var i = 0; i < starts.Count - 1; i++)
+        {
+            var chunk = text[starts[i]..starts[i + 1]];
+            var envs = chunk.StartsWith("<MainTrack") ? new[] { mainLane } : trackLanes;
+
+            parts.Add(
+                envs.Length == 0
+                    ? chunk
+                    : lane.Replace(chunk, m => m.Groups[1].Value + Lanes(envs), 1)
+            );
+        }
+
+        text = string.Concat(parts)
+            .Replace("<AutomationMode Value=\"false\" />", "<AutomationMode Value=\"true\" />");
+
+        using var o = new System.IO.Compression.GZipStream(
+            File.Create(path),
+            System.IO.Compression.CompressionLevel.Optimal
+        );
+        o.Write(new UTF8Encoding(false).GetBytes(text));
+    }
+
+    // A same-time step: two events at one beat, the old value and then the new, every bar.
+    IEnumerable<TempoChange> TempoSteps()
+    {
+        var current = 100.0;
+
+        for (var bar = 1; bar <= 15; bar++)
+        {
+            yield return new(bar * 4, current);
+            current = current == 100 ? 150 : 100;
+            yield return new(bar * 4, current);
+        }
+    }
+
+    // Two events a bar, as many as the steps, each at a time of its own.
+    IEnumerable<TempoChange> TempoRamps()
+    {
+        for (var i = 1; i <= 30; i++)
+            yield return new(i * 2, i % 2 == 0 ? 100 : 150);
+    }
+
+    // A change every 2 bars, cycling 4/4, 3/4, 6/8, 7/8 (the opening 4/4 holds the first 2 bars).
+    IReadOnlyList<AbleKit.Analysis.TimeSignature> Meters()
+    {
+        (int N, int D, double Bar)[] cycle = [(4, 4, 4), (3, 4, 3), (6, 8, 3), (7, 8, 3.5)];
+        var list = new List<AbleKit.Analysis.TimeSignature>();
+        var beat = 8.0;
+
+        for (var i = 1; i < 16; i++)
+        {
+            var (n, d, bar) = cycle[i % 4];
+            list.Add(new(n, d, beat));
+            beat += 2 * bar;
+        }
+
+        return list;
+    }
+
+    // A same-time step on every beat.
+    (MixerControl, MixerControl) MixerSteps()
+    {
+        var volume = new List<AutomationPoint>();
+        var pan = new List<AutomationPoint>();
+
+        for (var b = 1; b <= 31; b++)
+        {
+            var even = b % 2 == 0;
+            volume.Add(new(b, even ? 0.25 : 0.5));
+            volume.Add(new(b, even ? 0.5 : 0.25));
+            pan.Add(new(b, even ? 0.5 : -0.5));
+            pan.Add(new(b, even ? -0.5 : 0.5));
+        }
+
+        return (new(0.5, volume), new(0, pan));
+    }
+
+    // The steps' density (two events a beat), each event at a time of its own.
+    (MixerControl, MixerControl) MixerRamps()
+    {
+        var volume = new List<AutomationPoint>();
+        var pan = new List<AutomationPoint>();
+
+        for (var i = 1; i <= 62; i++)
+        {
+            volume.Add(new(i * 0.5, i % 2 == 0 ? 0.5 : 0.25));
+            pan.Add(new(i * 0.5, i % 2 == 0 ? -0.5 : 0.5));
+        }
+
+        return (new(0.5, volume), new(0, pan));
+    }
+
+    BuildS("S1-tempo", 1, TempoSteps, null, null, 4);
+    BuildS("S2-meter", 1, null, Meters, null, 5);
+    BuildS("S3-steps", 8, null, null, MixerSteps, 4);
+    BuildS("S4-ramps", 8, TempoRamps, null, MixerRamps, 4);
+}
+
+BuildStressSets();
+
 // ---------------------------------------------------------------- Checks
 var pointee = new Regex("<(?:[\\w.]*Target[s.\\d]*|Pointee) Id=\"(\\d+)\"");
 
-foreach (var name in new[] { "A", "A1", "A2", "A3", "R0", "R1", "R2", "R3", "R4", "R5", "B", "C" })
+foreach (
+    var name in new[]
+    {
+        "A",
+        "A1",
+        "A2",
+        "A3",
+        "R0",
+        "R1",
+        "R2",
+        "R3",
+        "R4",
+        "R5",
+        "B",
+        "C",
+        "S1-tempo",
+        "S2-meter",
+        "S3-steps",
+        "S4-ramps",
+    }
+)
 {
-    var path = Path.Combine(root, name[0] is 'A' or 'R' ? "A" : name, name + ".als");
+    var path = Path.Combine(
+        root,
+        name[0] is 'A' or 'R' ? "A"
+            : name[0] is 'S' ? "S"
+            : name,
+        name + ".als"
+    );
     var set = LiveSet.Read(path);
     var xml = LiveSetEditor.Open(path).ToXml();
     var ids = pointee.Matches(xml).Select(m => m.Groups[1].Value).ToList();
