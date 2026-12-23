@@ -472,7 +472,11 @@ BuildA("R5", audio: true, midi: false, automation: true, loop: (144, 64), tempo:
 // Lane indices (SelectedEnvelope) are inferred from Live's own saves: an audio track's list is Track
 // Activator 0, Volume 1, Pan 2 (a guess from one save); the main track's default, 4, is Song Tempo;
 // Time Signature (5) is a guess. The mode flag and the lane shape are as Live wrote them.
-// `--s-only` after the two folders builds only these (the other sets stay as they are).
+// S5 to S7 each amplify what A2 has and S1 to S4 lack (a structural diff, 2026-12-23):
+// S5 the playhead travelling (loop off, automation 240 bars long, locators; A2 crashed around bars
+// 42-51, S1-S4 never left bars 1-8), S6 tempo and time signature automation in one set in A2's shapes
+// (ramp, hold, same-time drop) with both lanes on Main, S7 curved segments and A2's two MIDI tracks.
+// `--s-only` after the output folder builds only the S sets (the other sets stay as they are).
 void BuildStressSets()
 {
     var sFolder = Path.Combine(root, "S");
@@ -486,7 +490,10 @@ void BuildStressSets()
         Func<IEnumerable<TempoChange>>? tempo,
         Func<IReadOnlyList<AbleKit.Analysis.TimeSignature>>? meter,
         Func<(MixerControl Volume, MixerControl Pan)>? mixer,
-        int mainLane
+        int[] mainLanes,
+        double? loop = 32,
+        bool travel = false,
+        int midiTracks = 0
     )
     {
         var e = Start(LiveSetEditor.Create(), sFolder);
@@ -497,6 +504,13 @@ void BuildStressSets()
             var t = e.AddTrack(TrackKind.Audio, i, $"{i + 1} Silence", 14);
             AddQuiet(e, t, sSilence, 0);
 
+            // Where A2's own clips sit.
+            if (travel)
+            {
+                AddQuiet(e, t, sSilence, 96);
+                AddQuiet(e, t, sSilence, 168);
+            }
+
             if (mixer is not null)
             {
                 var (v, p) = mixer();
@@ -505,13 +519,27 @@ void BuildStressSets()
             }
         }
 
+        // Empty, between the audio tracks as A2 has them.
+        for (var i = 0; i < midiTracks; i++)
+            e.AddTrack(TrackKind.Midi, 4 + i, $"MIDI {i + 1}", 13);
+
+        if (travel)
+        {
+            e.SetTempo(240);
+
+            for (var beat = 64; beat < 960; beat += 64)
+                e.AddLocator(beat, $"bar {beat / 4 + 1}");
+        }
+
         if (tempo is not null)
             e.ReplaceTempoChanges(tempo().ToList());
 
         if (meter is not null)
             e.ReplaceTimeSignatureChanges(meter());
 
-        e.SetArrangementLoop(0, 32);
+        if (loop is { } length)
+            e.SetArrangementLoop(0, length);
+
         var final = Path.Combine(sFolder, name + ".als");
 
         if (File.Exists(final))
@@ -519,7 +547,7 @@ void BuildStressSets()
 
         e.SaveAs(final);
         File.Delete(scratch);
-        ShowLanes(final, mixer is not null ? [1, 2] : [], mainLane);
+        ShowLanes(final, mixer is not null ? [1, 2] : [], mainLanes);
         File.Copy(final, Path.Combine(asWritten, name + ".als"), overwrite: true);
 
         var backup = Path.Combine(sFolder, "Backup");
@@ -529,8 +557,8 @@ void BuildStressSets()
     }
 
     // Puts Live in automation mode, gives each audio track a lane per entry of trackLanes and the main
-    // track one for mainLane. Tracks with no entries keep Live's default lane.
-    void ShowLanes(string path, int[] trackLanes, int mainLane)
+    // track one per entry of mainLanes. Tracks with no entries keep Live's default lane.
+    void ShowLanes(string path, int[] trackLanes, int[] mainLanes)
     {
         string text;
 
@@ -565,7 +593,7 @@ void BuildStressSets()
         for (var i = 0; i < starts.Count - 1; i++)
         {
             var chunk = text[starts[i]..starts[i + 1]];
-            var envs = chunk.StartsWith("<MainTrack") ? new[] { mainLane } : trackLanes;
+            var envs = chunk.StartsWith("<MainTrack") ? mainLanes : trackLanes;
 
             parts.Add(
                 envs.Length == 0
@@ -654,10 +682,84 @@ void BuildStressSets()
         return (new(0.5, volume), new(0, pan));
     }
 
-    BuildS("S1-tempo", 1, TempoSteps, null, null, 4);
-    BuildS("S2-meter", 1, null, Meters, null, 5);
-    BuildS("S3-steps", 8, null, null, MixerSteps, 4);
-    BuildS("S4-ramps", 8, TempoRamps, null, MixerRamps, 4);
+    // S3's same-time steps, one a bar, for 240 bars.
+    (MixerControl, MixerControl) LongSteps()
+    {
+        var volume = new List<AutomationPoint>();
+        var pan = new List<AutomationPoint>();
+
+        for (var bar = 1; bar < 240; bar++)
+        {
+            var (from, to) = bar % 2 == 0 ? (0.25, 0.5) : (0.5, 0.25);
+            volume.Add(new(bar * 4, from));
+            volume.Add(new(bar * 4, to));
+            pan.Add(new(bar * 4, bar % 2 == 0 ? 0.5 : -0.5));
+            pan.Add(new(bar * 4, bar % 2 == 0 ? -0.5 : 0.5));
+        }
+
+        return (new(0.5, volume), new(0, pan));
+    }
+
+    // A2's tempo shape once every 4 bars: hold 120, ramp to 150, hold, drop to 100 at one time.
+    IEnumerable<TempoChange> A2Tempo()
+    {
+        for (var start = 0; start < 32; start += 16)
+        {
+            yield return new(start + 2, 120);
+            yield return new(start + 6, 150);
+            yield return new(start + 10, 150);
+            yield return new(start + 10, 100);
+            yield return new(start + 14, 120);
+        }
+    }
+
+    // A2's meters inside the 8 bar loop: 4/4, two bars of 3/4, two of 6/8, 4/4.
+    IReadOnlyList<AbleKit.Analysis.TimeSignature> A2Meters() =>
+        [new(3, 4, 16), new(6, 8, 22), new(4, 4, 28)];
+
+    // Every segment curved (A2's volume has one curve), every half beat.
+    (MixerControl, MixerControl) Curves()
+    {
+        var (volume, pan) = MixerRamps();
+        var curve = new AutomationCurve(0.2, 0.9, 0.8, 0.1);
+
+        return (
+            new(volume.Value, volume.Points.Select(p => p with { Curve = curve }).ToList()),
+            new(pan.Value, pan.Points.Select(p => p with { Curve = curve }).ToList())
+        );
+    }
+
+    BuildS("S1-tempo", 1, TempoSteps, null, null, [4]);
+    BuildS("S2-meter", 1, null, Meters, null, [5]);
+    BuildS("S3-steps", 8, null, null, MixerSteps, [4]);
+    BuildS("S4-ramps", 8, TempoRamps, null, MixerRamps, [4]);
+    BuildS("S5-travel", 8, null, null, LongSteps, [4], loop: null, travel: true);
+    BuildS("S6-tempo-meter", 1, A2Tempo, A2Meters, null, [4, 5]);
+    BuildS("S7-curves-midi", 6, null, null, Curves, [4], midiTracks: 2);
+
+    File.WriteAllText(
+        Path.Combine(sFolder, "README.md"),
+        """
+        # AbleKit #11: crash hunt, S5 to S7 (Live 12.4.17 Lite)
+
+        All silent (silence clips only). Run them in this order; each takes 3 minutes at most.
+
+        - `S5-travel`: the playhead travels (loop off, 240 bars, tempo 240). Have Follow on and zoom so
+          about 16 bars are on screen, so the view keeps moving.
+        - `S7-curves-midi`: curved automation segments, and two empty MIDI tracks.
+        - `S6-tempo-meter`: tempo and time signature automation in one set; both lanes on Main.
+
+        For each set:
+        1. Start Live fresh, then File > Open Live Set.
+        2. Press Space. Show the automation lanes (`A` toggles them) if they are not showing.
+        3. About every 20 s, alt-tab away and back. Now and then click a lane chooser or a lane's
+           expand arrow (on Main too).
+        4. Stop at 3 minutes. Don't save. Close Live.
+
+        Note for each: crash or not, the time to the crash, the bar the playhead was at, and what you
+        had just done.
+        """
+    );
 }
 
 BuildStressSets();
@@ -684,6 +786,9 @@ foreach (
         "S2-meter",
         "S3-steps",
         "S4-ramps",
+        "S5-travel",
+        "S6-tempo-meter",
+        "S7-curves-midi",
     }
 )
 {
