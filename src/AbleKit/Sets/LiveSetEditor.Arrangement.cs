@@ -612,11 +612,11 @@ public sealed partial class LiveSetEditor
             {
                 var after = Piece(run, lane, clip, to);
 
-                TrimEnd(clip, from);
+                TrimEnd(run, clip, from);
                 Insert(lane, after);
             }
             else if (clip.Start < from - Tolerance)
-                TrimEnd(clip, from);
+                TrimEnd(run, clip, from);
             else
                 TrimStart(run, clip, to);
         }
@@ -639,8 +639,23 @@ public sealed partial class LiveSetEditor
     }
 
     /// <summary>Cuts a clip off at <paramref name="end"/>: the new end has no fade.</summary>
-    private static void TrimEnd(Entry clip, double end)
+    private void TrimEnd(Run run, Entry clip, double end)
     {
+        // With Loop off, the loop's end is the end Live uses, and it ends where the clip does.
+        if (clip.Text.Has("Loop") && !clip.Text.IsTrue("Loop/LoopOn"))
+        {
+            var length = IsUnwarped(clip)
+                ? (run.Tempo ??= TempoMap.Of(Set)).Seconds(clip.Start, end)
+                : end - clip.Start;
+            var at =
+                clip.Text.Number("Loop/LoopStart")
+                + clip.Text.Number("Loop/StartRelative")
+                + length;
+
+            if (at < clip.Text.Number("Loop/LoopEnd") - Tolerance)
+                clip.Text.Set("Loop/LoopEnd", SetXml.Number(at));
+        }
+
         SetBounds(clip, clip.Start, end);
 
         if (clip.Text.Has("Fades/FadeOutLength"))
@@ -660,8 +675,7 @@ public sealed partial class LiveSetEditor
                 $"Clip {clip.Id} has no <Loop>, so its start cannot be cut without losing what it plays: AbleKit does not add elements to a clip that lacks them."
             );
 
-        var unwarped = clip.IsAudio && clip.Text.Has("IsWarped") && !clip.Text.IsTrue("IsWarped");
-        var moved = unwarped
+        var moved = IsUnwarped(clip)
             ? (run.Tempo ??= TempoMap.Of(Set)).Seconds(clip.Start, start)
             : start - clip.Start;
         var loopStart = clip.Text.Number("Loop/LoopStart");
@@ -693,6 +707,9 @@ public sealed partial class LiveSetEditor
         if (clip.Text.Has("Fades/CrossfadeInState"))
             clip.Text.Set("Fades/CrossfadeInState", "0");
     }
+
+    private static bool IsUnwarped(Entry clip) =>
+        clip.IsAudio && clip.Text.Has("IsWarped") && !clip.Text.IsTrue("IsWarped");
 
     /// <summary>Puts a clip's start and end, and the <c>Time</c> of its element, at a place.</summary>
     private static void SetBounds(Entry clip, double start, double end)

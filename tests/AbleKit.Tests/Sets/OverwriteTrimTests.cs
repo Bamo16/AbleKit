@@ -40,4 +40,25 @@ public sealed class OverwriteTrimTests : IDisposable
         var kept = editor.Set.Tracks[0].MidiClips.Single(c => c.Id == clip);
         Assert.Equal(expected, kept.StartOffset);
     }
+
+    [Fact]
+    public void A_clip_with_loop_off_ends_its_loop_where_it_is_cut_off()
+    {
+        var editor = LiveSetEditor.Create();
+        var midi = editor.AddTrack(TrackKind.Midi, 0);
+        var audio = editor.AddTrack(TrackKind.Audio, 1);
+        var file = Path.Combine(_folder, "Kick.wav");
+        File.WriteAllBytes(file, new byte[100]);
+        var notes = editor.AddMidiClip(midi, 0, 16, "A").ClipIds[0];
+        editor.EditMidiClip(midi, notes, new() { IsLooped = false });
+
+        // 10 seconds at 120 BPM: 20 beats, unwarped, so its loop counts seconds.
+        var sound = editor.AddAudioClip(audio, file, 0, 44100, 441000).ClipIds[0];
+
+        editor.AddMidiClip(midi, 8, 16, "B");
+        editor.AddAudioClip(audio, file, 8, 44100, 441000);
+
+        Assert.Equal(8, editor.Set.Tracks[0].MidiClips.Single(c => c.Id == notes).LoopEnd);
+        Assert.Equal(4, editor.Set.Tracks[1].AudioClips.Single(c => c.Id == sound).LoopEnd);
+    }
 }
