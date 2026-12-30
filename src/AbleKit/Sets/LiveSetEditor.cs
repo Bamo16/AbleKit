@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Net;
 using System.Text;
 
 namespace AbleKit.Sets;
@@ -144,6 +145,7 @@ public sealed partial class LiveSetEditor
     /// is <paramref name="path"/> and <see cref="Save"/> writes there.
     /// A file already at <paramref name="path"/> is not replaced unless <paramref name="replace"/> is
     /// set, and then it is copied into its project's <c>Backup</c> folder first, as <see cref="Save"/> does.
+    /// Saved into another folder, the samples' relative paths are written again from there.
     /// The set must read back, and the file is written beside the path and swapped in, so a failure
     /// leaves nothing half written. Works for a set opened from bytes or made by <see cref="Create"/>.
     /// </summary>
@@ -172,7 +174,10 @@ public sealed partial class LiveSetEditor
 
         _ = Set;
 
-        var bytes = IsChanged ? SetFile.Compress(_xml.Text) : _onDisk;
+        var xml = MovedTo(target);
+        var bytes = string.Equals(xml, _saved, StringComparison.Ordinal)
+            ? _onDisk
+            : SetFile.Compress(xml);
         var temporary = $"{target}.tmp";
 
         try
@@ -189,9 +194,74 @@ public sealed partial class LiveSetEditor
             File.Delete(temporary);
         }
 
+        if (!ReferenceEquals(xml, _xml.Text))
+        {
+            _xml = new SetXml(xml);
+            _read = null;
+        }
+
         _path = target;
         _onDisk = bytes;
         _saved = _xml.Text;
+    }
+
+    /// <summary>
+    /// The text for the set written at <paramref name="target"/>: when that is another folder, each
+    /// sample path Live reads from the set's folder is written again from the new one, as Live's own
+    /// Save As does. The same text when nothing needs it.
+    /// </summary>
+    private string MovedTo(string target)
+    {
+        if (_path is null)
+            return _xml.Text;
+
+        var from = System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(_path))!;
+
+        if (from == System.IO.Path.GetDirectoryName(target))
+            return _xml.Text;
+
+        List<Splice> splices = [];
+
+        foreach (var sample in Descendants(_xml.Root).Where(n => n.Name is "SampleRef"))
+        {
+            if (
+                _xml.Find(sample, "FileRef") is not { } file
+                || _xml.Find(file, "RelativePathType") is not { } type
+                || _xml.Attribute(type, "Value") is not ("1" or "3")
+                || _xml.Find(file, "RelativePath") is null
+                || _xml.Find(file, "Path") is null
+            )
+                continue;
+
+            // The relative path finds the sample when the project has been moved; else the full path.
+            var beside = System.IO.Path.GetFullPath(
+                System.IO.Path.Combine(
+                    from,
+                    WebUtility.HtmlDecode(_xml.ValueOf(file, "RelativePath"))
+                )
+            );
+            var full = WebUtility.HtmlDecode(_xml.ValueOf(file, "Path"));
+            var found = File.Exists(beside) ? beside : full;
+
+            if (!System.IO.Path.IsPathFullyQualified(found))
+                continue;
+
+            var (relative, kind) = RelativePath(target, new FileInfo(found));
+
+            splices.AddRange(
+                new[]
+                {
+                    _xml.SetValue(file, "RelativePath", SetXml.Escape(relative)),
+                    _xml.SetValue(
+                        file,
+                        "RelativePathType",
+                        kind.ToString(CultureInfo.InvariantCulture)
+                    ),
+                }.OfType<Splice>()
+            );
+        }
+
+        return splices.Count is 0 ? _xml.Text : SetXml.Apply(_xml.Text, splices);
     }
 
     /// <summary>

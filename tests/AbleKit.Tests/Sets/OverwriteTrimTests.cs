@@ -78,4 +78,32 @@ public sealed class OverwriteTrimTests : IDisposable
         Assert.Throws<ArgumentException>(() => editor.EditClip(audio, sound, new() { Start = 24 }));
         Assert.Equal(before, editor.ToXml());
     }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Saving_into_another_folder_keeps_each_sample_findable_from_there(bool project)
+    {
+        var song = Directory.CreateDirectory(Path.Combine(_folder, "Song")).FullName;
+        Directory.CreateDirectory(Path.Combine(song, "Ableton Project Info"));
+        Directory.CreateDirectory(Path.Combine(song, "Samples"));
+        var file = Path.Combine(song, "Samples", "Kick.wav");
+        File.WriteAllBytes(file, new byte[100]);
+        var first = LiveSetEditor.Create();
+        first.SaveAs(Path.Combine(song, "Song.als"));
+        var audio = first.AddTrack(TrackKind.Audio, 0);
+        first.AddAudioClip(audio, file, 0, 44100, 441000);
+        first.Save("Test");
+        var other = Directory.CreateDirectory(Path.Combine(_folder, "Other")).FullName;
+
+        if (project)
+            Directory.CreateDirectory(Path.Combine(other, "Ableton Project Info"));
+
+        first.SaveAs(Path.Combine(other, "Copy.als"));
+
+        var xml = SetText.Unzip(File.ReadAllBytes(Path.Combine(other, "Copy.als")));
+        Assert.Contains("<RelativePathType Value=\"1\" />\n", xml.Replace("\r\n", "\n"));
+        Assert.Contains("<RelativePath Value=\"../Song/Samples/Kick.wav\" />", xml);
+        Assert.Contains("../Song/Samples/Kick.wav", first.ToXml());
+    }
 }

@@ -981,7 +981,7 @@ public sealed partial class LiveSetEditor
         )
             text.Set(path, raw);
 
-        var (relative, type) = RelativePath(info);
+        var (relative, type) = RelativePath(_path, info);
 
         text.Apply(
             SampleReference(
@@ -1015,12 +1015,12 @@ public sealed partial class LiveSetEditor
     /// "Ableton Project Info" folder; in any other (a set made by <see cref="Create"/> and saved by hand) Live
     /// does not find a type 3 path, so a sample beside the set gets type 1 like one outside it.
     /// </summary>
-    private (string Path, int Type) RelativePath(FileInfo info)
+    private static (string Path, int Type) RelativePath(string? set, FileInfo info)
     {
-        if (_path is null)
+        if (set is null)
             return ("", 0);
 
-        var folder = System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(_path))!;
+        var folder = System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(set))!;
         var relative = System.IO.Path.GetRelativePath(folder, info.FullName);
 
         if (System.IO.Path.IsPathRooted(relative))

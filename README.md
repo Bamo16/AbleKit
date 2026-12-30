@@ -370,7 +370,8 @@ editor.SaveAs(path);
 it, `SaveAs` a new name. It throws `IOException` and writes nothing when a file is already there, unless
 you pass `replace: true`, which copies the old file into its `Backup` folder first. The folder must
 exist. Afterwards the editor belongs to the new file, and `Save` writes there; the set it was opened
-from is untouched. A set from `Create` or `Parse` has no file until `SaveAs`.
+from is untouched. A set from `Create` or `Parse` has no file until `SaveAs`. Saved into another
+folder, the samples' relative paths are written again from there.
 
 ## Give a MIDI track a sound
 
