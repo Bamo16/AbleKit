@@ -255,12 +255,21 @@ public sealed class LiveSetEditorTests : IDisposable
         File.WriteAllBytes(audio, "123456789"u8.ToArray());
         File.SetLastWriteTimeUtc(audio, new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc));
 
-        var (removed, added, set) = Edit(e => e.ReplaceClipSample(11, 0, audio, 48000, 96000));
+        // A copy of the set beside the sample: there is no relative path from one drive to another.
+        var path = Path.Combine(_folder, "set.als");
+        File.Copy(FixturePath, path);
+
+        var editor = LiveSetEditor.Open(path);
+        var before = editor.ToXml();
+
+        editor.ReplaceClipSample(11, 0, audio, 48000, 96000);
+
+        var lines = LineDiff.Of(before, editor.ToXml());
+        List<string> removed = [.. lines.Removed.Select(l => l.Trim())];
+        List<string> added = [.. lines.Added.Select(l => l.Trim())];
+        var set = editor.Set;
 
         var full = audio.Replace('\\', '/');
-        var fromSet = Path.GetRelativePath(Path.GetDirectoryName(FixturePath)!, audio)
-            .Replace('\\', '/');
-
         Assert.Equal(
             [
                 "<RelativePathType Value=\"3\" />",
@@ -287,7 +296,7 @@ public sealed class LiveSetEditorTests : IDisposable
         Assert.Equal(
             [
                 "<RelativePathType Value=\"1\" />",
-                $"<RelativePath Value=\"{fromSet}\" />",
+                "<RelativePath Value=\"New Sample.wav\" />",
                 $"<Path Value=\"{full}\" />",
                 "<OriginalFileSize Value=\"9\" />",
                 // CRC-16/BUYPASS of "123456789" is Live's checksum of a file this short; the check value is 0xFEE8.
