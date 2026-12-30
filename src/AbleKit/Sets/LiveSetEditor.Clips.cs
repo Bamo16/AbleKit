@@ -24,7 +24,7 @@ public sealed partial class LiveSetEditor
     /// <returns>The clip's id, and the clips it overwrote.</returns>
     /// <exception cref="KeyNotFoundException">There is no such track, or no audio clip with this id in it.</exception>
     /// <exception cref="ArgumentException">
-    /// A number is not finite or out of Live's range, the end is before the start, the loop end is before
+    /// A number is not finite or out of Live's range, the end is not after the start, the loop end is before
     /// the loop start, or the markers are fewer than two, repeat or go back, or a warped clip would have
     /// fewer than two.
     /// </exception>
@@ -105,8 +105,7 @@ public sealed partial class LiveSetEditor
                 Finite(v, name);
         }
 
-        if (end < start)
-            throw new ArgumentException($"the clip ends at {end}, before it starts at {start}");
+        CheckLength(start, end, changes.Start ?? changes.End);
 
         if (loopEnd < loopStart)
             throw new ArgumentException(
@@ -186,7 +185,7 @@ public sealed partial class LiveSetEditor
     /// <param name="changes">What to change.</param>
     /// <returns>The clip's id, and the clips it overwrote.</returns>
     /// <exception cref="KeyNotFoundException">There is no such track, or no MIDI clip with this id in it.</exception>
-    /// <exception cref="ArgumentException">A number is not finite, the end is before the start, or the loop end is before the loop start.</exception>
+    /// <exception cref="ArgumentException">A number is not finite, the end is not after the start, or the loop end is before the loop start.</exception>
     /// <exception cref="InvalidOperationException">The clip has no <c>Loop</c> and a loop property is set, or a clip it overwrites cannot be cut.</exception>
     public ClipEditResult EditMidiClip(int trackId, int clipId, MidiClipChanges changes)
     {
@@ -239,8 +238,7 @@ public sealed partial class LiveSetEditor
                 Finite(v, name);
         }
 
-        if (end < start)
-            throw new ArgumentException($"the clip ends at {end}, before it starts at {start}");
+        CheckLength(start, end, changes.Start ?? changes.End);
 
         if (loopEnd < loopStart)
             throw new ArgumentException(
@@ -260,6 +258,13 @@ public sealed partial class LiveSetEditor
             Flag(xml, clip, "Disabled", changes.IsDisabled),
             TimeFollowsStart(xml, clip, changes.Start, oldStart),
         ];
+    }
+
+    /// <summary>Refuses a new start or end that leaves the clip no length.</summary>
+    private static void CheckLength(double start, double end, double? changed)
+    {
+        if (end < start || (end == start && changed is not null))
+            throw new ArgumentException($"the clip ends at {end}, not after it starts at {start}");
     }
 
     /// <summary>

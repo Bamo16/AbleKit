@@ -18,7 +18,7 @@ public sealed record ClipChanges
     /// <summary>Where the clip starts; an arrangement clip's <c>Time</c> follows it.</summary>
     public double? Start { get; init; }
 
-    /// <summary>Where the clip ends; not before the start.</summary>
+    /// <summary>Where the clip ends; after the start.</summary>
     public double? End { get; init; }
 
     /// <summary>Where the loop region starts, in clip beats.</summary>
@@ -93,7 +93,7 @@ public sealed record MidiClipChanges
     /// <summary>Where the clip starts; an arrangement clip's <c>Time</c> follows it.</summary>
     public double? Start { get; init; }
 
-    /// <summary>Where the clip ends; not before the start.</summary>
+    /// <summary>Where the clip ends; after the start.</summary>
     public double? End { get; init; }
 
     /// <summary>Where the loop region starts, in clip beats.</summary>

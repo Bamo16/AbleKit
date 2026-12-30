@@ -61,4 +61,21 @@ public sealed class OverwriteTrimTests : IDisposable
         Assert.Equal(8, editor.Set.Tracks[0].MidiClips.Single(c => c.Id == notes).LoopEnd);
         Assert.Equal(4, editor.Set.Tracks[1].AudioClips.Single(c => c.Id == sound).LoopEnd);
     }
+
+    [Fact]
+    public void An_edit_cannot_leave_a_clip_with_no_length()
+    {
+        var editor = LiveSetEditor.Create();
+        var midi = editor.AddTrack(TrackKind.Midi, 0);
+        var audio = editor.AddTrack(TrackKind.Audio, 1);
+        var file = Path.Combine(_folder, "Kick.wav");
+        File.WriteAllBytes(file, new byte[100]);
+        var notes = editor.AddMidiClip(midi, 4, 8, "A").ClipIds[0];
+        var sound = editor.AddAudioClip(audio, file, 4, 44100, 441000).ClipIds[0];
+        var before = editor.ToXml();
+
+        Assert.Throws<ArgumentException>(() => editor.EditMidiClip(midi, notes, new() { End = 4 }));
+        Assert.Throws<ArgumentException>(() => editor.EditClip(audio, sound, new() { Start = 24 }));
+        Assert.Equal(before, editor.ToXml());
+    }
 }
