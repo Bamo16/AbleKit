@@ -85,6 +85,8 @@ All notable changes to AbleKit are listed here, following
   set's tempo follows.
 - A tempo edit (`SetTempo`, `ReplaceTempoChanges`) moves the end of each arrangement clip with Warp off, as
   Live does, and cuts one off at the next clip where it would reach into it.
+- With Loop off, `EditClip` and `EditMidiClip` move the loop end with a new start or end that changes the
+  length, and a moved or duplicated clip with Warp off keeps its seconds at the tempo it lands in.
 - The README section "What AbleKit does with sets, and what it doesn't".
 
 ## [0.1.0-preview.6] - 2026-12-17

@@ -15,7 +15,9 @@ public sealed partial class LiveSetEditor
     /// An arrangement clip that moves or is lengthened overwrites what it lands on, as
     /// <see cref="AddMidiClip"/> describes, and the clips it changed are returned. The clip's loop and
     /// warp are written as given, so moving it keeps what it plays, and lengthening it plays on from where
-    /// it ended. Its crossfade into the clip before it is switched off when it no longer starts where that
+    /// it ended: with Loop off, a new <see cref="ClipChanges.Start"/> or <see cref="ClipChanges.End"/> that
+    /// changes the clip's length moves its loop end to match, unless <see cref="ClipChanges.LoopEnd"/> is
+    /// given. It is not held to the sample's length. Its crossfade into the clip before it is switched off when it no longer starts where that
     /// clip ends, unless <see cref="ClipChanges.CrossfadeIn"/> is set in the same call.
     /// </remarks>
     /// <param name="trackId">The id of the track the clip is in, <see cref="SetTrack.Id"/>.</param>
@@ -52,7 +54,8 @@ public sealed partial class LiveSetEditor
             trackId,
             clip,
             (xml, node) => AudioPatches(xml, node, changes),
-            changes.CrossfadeIn is not null
+            changes.CrossfadeIn is not null,
+            changes.LoopEnd is null && changes.IsWarped is null
         );
     }
 
@@ -202,7 +205,8 @@ public sealed partial class LiveSetEditor
             trackId,
             clip,
             (xml, node) => MidiPatches(xml, node, changes),
-            keepsCrossfade: false
+            keepsCrossfade: false,
+            loopEndFollows: changes.LoopEnd is null
         );
     }
 

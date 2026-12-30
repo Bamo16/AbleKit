@@ -169,7 +169,7 @@ public sealed partial class LiveSetEditor
         if (IsLeader(copy))
             copy.Text.Set("IsSongTempoLeader", "false");
 
-        SetBounds(copy, start, start + (source.End - source.Start));
+        SetBounds(copy, start, EndAt(run, source, start));
 
         return Land(run, to, copy);
     }
@@ -177,7 +177,7 @@ public sealed partial class LiveSetEditor
     /// <summary>Moves an arrangement clip, as <see cref="MoveClips"/> does for one.</summary>
     /// <param name="trackId">The track the clip is on.</param>
     /// <param name="clipId">The clip's id.</param>
-    /// <param name="start">Where the clip is to start, in arrangement beats; it keeps its length.</param>
+    /// <param name="start">Where the clip is to start, in arrangement beats; it keeps its length, in seconds when it is unwarped.</param>
     /// <param name="toTrackId">The track it goes to, of the same kind; null to stay on its own.</param>
     /// <returns>The clip's id afterwards, and the clips it overwrote.</returns>
     /// <exception cref="KeyNotFoundException">There is no such track, or no arrangement clip with this id on it.</exception>
@@ -195,8 +195,8 @@ public sealed partial class LiveSetEditor
     /// envelopes are dropped, because they point at the first track's controls.
     /// </summary>
     /// <remarks>
-    /// An unwarped clip keeps its length in beats, so over a tempo change it covers more or less of its
-    /// file than before.
+    /// An unwarped clip keeps its length in seconds, so over a tempo change it covers more or fewer
+    /// beats than before.
     /// </remarks>
     /// <param name="moves">The clips to move.</param>
     /// <returns>The clips' ids afterwards, in the order given, and the clips the moves overwrote.</returns>
@@ -234,7 +234,7 @@ public sealed partial class LiveSetEditor
                 );
 
             SameKind(from, to);
-            plan.Add((from, to, clip, move.Start, move.Start + (clip.End - clip.Start)));
+            plan.Add((from, to, clip, move.Start, EndAt(run, clip, move.Start)));
         }
 
         for (var i = 0; i < plan.Count; i++)
@@ -547,7 +547,8 @@ public sealed partial class LiveSetEditor
         int trackId,
         XmlNode clip,
         Func<SetXml, XmlNode, List<Splice?>> patches,
-        bool keepsCrossfade
+        bool keepsCrossfade,
+        bool loopEndFollows
     )
     {
         var run = new Run();
@@ -561,6 +562,9 @@ public sealed partial class LiveSetEditor
         entry.Text.Apply(splices);
         entry.Start = entry.Text.Number("CurrentStart");
         entry.End = entry.Text.Number("CurrentEnd");
+
+        if (loopEndFollows)
+            FollowLength(run, entry, oldStart, oldEnd);
 
         if (keepsCrossfade)
             run.KeepCrossfade.Add(entry);
@@ -767,6 +771,44 @@ public sealed partial class LiveSetEditor
         }
 
         Finish(run, tempoChanges);
+    }
+
+    /// <summary>
+    /// Where a clip that goes to <paramref name="start"/> ends: as far on in beats as before, or for an
+    /// unwarped clip where its seconds end at the tempo there.
+    /// </summary>
+    private double EndAt(Run run, Entry clip, double start)
+    {
+        var kept = start + (clip.End - clip.Start);
+
+        if (start == clip.Start || !IsUnwarped(clip) || Seconds(clip) is not > 0)
+            return kept;
+
+        var end = (run.Tempo ??= TempoMap.Of(Set)).BeatAfter(start, Seconds(clip)!.Value);
+
+        return Math.Abs(end - kept) <= Tolerance ? kept : end;
+    }
+
+    /// <summary>With Loop off, moves the loop's end with a clip that an edit made longer or shorter.</summary>
+    private void FollowLength(Run run, Entry clip, double oldStart, double oldEnd)
+    {
+        if (!clip.Text.Has("Loop") || clip.Text.IsTrue("Loop/LoopOn"))
+            return;
+
+        double Length(double from, double to) =>
+            IsUnwarped(clip) ? (run.Tempo ??= TempoMap.Of(Set)).Seconds(from, to) : to - from;
+
+        var length = Length(clip.Start, clip.End);
+
+        if (Math.Abs(length - Length(oldStart, oldEnd)) > Tolerance)
+            clip.Text.Set(
+                "Loop/LoopEnd",
+                SetXml.Number(
+                    clip.Text.Number("Loop/LoopStart")
+                        + clip.Text.Number("Loop/StartRelative")
+                        + length
+                )
+            );
     }
 
     /// <summary>Puts a clip's start and end, and the <c>Time</c> of its element, at a place.</summary>
