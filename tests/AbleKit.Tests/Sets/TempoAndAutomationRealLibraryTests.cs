@@ -367,8 +367,17 @@ public sealed class TempoAndAutomationRealLibraryTests
 
         // Everything the edits touched is an event, a manual value or the envelope they made.
         var (removed, added) = LineDiff.Of(before, editor.ToXml());
+        // A tempo edit also moves the end of a clip with Warp off, which plays seconds, and cuts one
+        // off that would reach into the next.
+        var unwarped = set.Tracks.Any(t =>
+            t.AudioClips.Any(c => c.Location is ClipLocation.Arrangement && !c.Warp.IsWarped)
+        );
+        var ends = unwarped
+            ? @"|^\s*<CurrentEnd |^\s*<LoopEnd |^\s*<FadeOutLength |^\s*<CrossfadeInState "
+            : "";
         var allowed = new Regex(
             @"^\s*<(Float|Enum)Event |^\s*<NextPointeeId |^\s*<Manual |^\s*<Envelopes />|^\s*</?Envelopes>|^\s*</?AutomationEnvelope[ >]|^\s*</?EnvelopeTarget>|^\s*<PointeeId |^\s*</?Automation>|^\s*</?Events>|^\s*<Events />|^\s*</?AutomationTransformViewState>|^\s*<IsTransformPending |^\s*<TimeAndValueTransforms />"
+                + ends
         );
 
         Assert.All(removed.Concat(added), line => Assert.Matches(allowed, line));

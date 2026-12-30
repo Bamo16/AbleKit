@@ -715,14 +715,6 @@ public sealed partial class LiveSetEditor
     private static bool IsUnwarped(Entry clip) =>
         clip.IsAudio && clip.Text.Has("IsWarped") && !clip.Text.IsTrue("IsWarped");
 
-    /// <summary>The seconds an unwarped clip plays: what Live works its end out from. Null without a <c>Loop</c>.</summary>
-    private static double? Seconds(Entry clip) =>
-        clip.Text.Has("Loop")
-            ? clip.Text.Number("Loop/LoopEnd")
-                - clip.Text.Number("Loop/LoopStart")
-                - clip.Text.Number("Loop/StartRelative")
-            : null;
-
     /// <summary>
     /// Ends each unwarped arrangement clip where its seconds now end, as Live does after a tempo edit,
     /// and writes that with the tempo's own changes. A clip that would reach into the next one is cut
@@ -752,10 +744,11 @@ public sealed partial class LiveSetEditor
             {
                 var clip = clips[i];
 
-                if (!IsUnwarped(clip) || Seconds(clip) is not > 0)
+                if (!IsUnwarped(clip) || clip.End <= clip.Start)
                     continue;
 
-                var seconds = Seconds(clip)!.Value;
+                // What it plays now, at the old tempo.
+                var seconds = old.Seconds(clip.Start, clip.End);
                 var end = run.Tempo.BeatAfter(clip.Start, seconds);
 
                 if (Math.Abs(end - old.BeatAfter(clip.Start, seconds)) <= Tolerance)
@@ -781,10 +774,11 @@ public sealed partial class LiveSetEditor
     {
         var kept = start + (clip.End - clip.Start);
 
-        if (start == clip.Start || !IsUnwarped(clip) || Seconds(clip) is not > 0)
+        if (start == clip.Start || !IsUnwarped(clip) || clip.End <= clip.Start)
             return kept;
 
-        var end = (run.Tempo ??= TempoMap.Of(Set)).BeatAfter(start, Seconds(clip)!.Value);
+        var tempo = run.Tempo ??= TempoMap.Of(Set);
+        var end = tempo.BeatAfter(start, tempo.Seconds(clip.Start, clip.End));
 
         return Math.Abs(end - kept) <= Tolerance ? kept : end;
     }

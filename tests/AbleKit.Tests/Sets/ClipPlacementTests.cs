@@ -628,8 +628,10 @@ public sealed partial class ClipPlacementTests : IDisposable
 
         Assert.Equal([2], result.ClipIds);
         Assert.Empty(result.Overwritten);
-        Assert.Equal(("Tail", 60d, 68d), (copy.Name, copy.Start, copy.End));
-        Assert.Equal((16d, 24d, false), (copy.LoopStart, copy.LoopEnd, copy.IsLooped));
+        Assert.Equal(("Tail", 60d), (copy.Name, copy.Start));
+        // Unwarped: its 4 seconds, 8 beats at 120, are longer at the 140.5 BPM it lands in.
+        Assert.Equal(60 + (4 * 140.5 / 60), copy.End, 9);
+        Assert.Equal((16d, 20d, false), (copy.LoopStart, copy.LoopEnd, copy.IsLooped));
         Assert.False(copy.CrossfadeIn);
         Assert.Equal("C:/Samples/Pad & Strings.wav", copy.SamplePath);
 
@@ -764,7 +766,9 @@ public sealed partial class ClipPlacementTests : IDisposable
         var editor = Fixture();
         var before = ClipInvariants.Audio(editor.Set);
 
-        // The clip at 32 to 40 lands on the end of the one at 8 to 24: 20 to 28.
+        // The clip at 32 to 40 lands on the end of the one at 8 to 24. It is unwarped, so the seconds
+        // of its 8 beats at 140.5 BPM are fewer beats at 120.
+        var end = 20 + (8 * 60 / 140.5 * 2);
         var result = editor.MoveClip(11, 1, 20);
 
         var cut = Assert.Single(result.Overwritten);
@@ -773,13 +777,14 @@ public sealed partial class ClipPlacementTests : IDisposable
             (OverwriteKind.Trimmed, 0, 8d, 24d),
             (cut.Kind, cut.ClipId, cut.OldStart, cut.OldEnd)
         );
+        var placed = editor
+            .Set.Tracks[1]
+            .AudioClips.Where(c => c.Location is ClipLocation.Arrangement)
+            .OrderBy(c => c.Start)
+            .ToList();
         Assert.Equal(
-            [(0, 8d, 20d), (1, 20d, 28d)],
-            editor
-                .Set.Tracks[1]
-                .AudioClips.Where(c => c.Location is ClipLocation.Arrangement)
-                .OrderBy(c => c.Start)
-                .Select(c => (c.Id, c.Start, c.End))
+            [(0, 8d, 20d), (1, 20d, Math.Round(end, 9))],
+            placed.Select(c => (c.Id, c.Start, Math.Round(c.End, 9)))
         );
 
         var after = ClipInvariants.Audio(editor.Set);
