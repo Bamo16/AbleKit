@@ -83,6 +83,7 @@ public sealed partial class LiveSetEditor
     /// Replaces the whole list of time signature changes after the opening time signature
     /// (<see cref="LiveSet.TimeSignatureChanges"/>), which stays as it is. The main track's value is set
     /// to agree with the opening event. A list equal to the one the set has changes nothing.
+    /// A change in the middle of a bar is written as given: Live's own editing may not allow this; not checked.
     /// </summary>
     /// <param name="changes">The changes, in order, each with its beat in <see cref="Analysis.TimeSignature.Time"/>.</param>
     /// <exception cref="ArgumentException">

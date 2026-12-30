@@ -22,6 +22,7 @@ public sealed partial class LiveSetEditor
     /// included, is as it was: a note outside the loop region is kept, and Live does not play it.
     /// </summary>
     /// <remarks>
+    /// Notes that overlap on one pitch are written as given: Live's own editing may not allow this; not checked.
     /// Per-note expression, probability and velocity range are out on purpose. A clip whose notes use any
     /// of them is refused, so nothing is lost without a word.
     /// </remarks>

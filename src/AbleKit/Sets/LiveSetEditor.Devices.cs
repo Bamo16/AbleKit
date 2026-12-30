@@ -22,7 +22,8 @@ public sealed partial class LiveSetEditor
     /// <remarks>
     /// AbleKit ships no presets: <see cref="LivePresets"/> finds the ones Live installed. That a preset is
     /// on disk does not mean the user's edition of Live includes the device. A rack (<c>.adg</c>) is not
-    /// added.
+    /// added. A second instrument on a track, or an instrument on an audio track, is not refused:
+    /// Live's own editing may not allow this; not checked.
     /// </remarks>
     /// <param name="trackId">The track's id, <see cref="SetTrack.Id"/>.</param>
     /// <param name="presetPath">The path of a device preset.</param>
