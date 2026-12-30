@@ -423,6 +423,7 @@ purpose**, with the reason, or **not yet**, which is listed in
 | Track volume, pan and sends, with their automation ([units and ranges](docs/set-mixer-automation.md)) | yes | `ReplaceVolumeAutomation`, `ReplacePanAutomation`, `ReplaceSendAutomation` | main track's volume and pan: not yet |
 | A new set from nothing (blank: no tracks, 120 BPM, 4/4) | n/a | `LiveSetEditor.Create` | |
 | Saving a set under a new path | n/a | `SaveAs`, which refuses to replace a file unless told to | |
+| Arrangement loop and play position | no | `SetArrangementLoop` | |
 | Locators | yes | `AddLocator`, `EditLocator`, `RemoveLocator` | |
 | Audio, MIDI tracks: name, color, on/off, delay | yes | `EditTrack` | |
 | Audio, MIDI tracks: add (empty, named, colored, in a group or not), move, remove, duplicate (with or without clips) | yes | `AddTrack`, `MoveTrack`, `RemoveTrack`, `DuplicateTrack` | |

@@ -14,7 +14,7 @@ public readonly record struct AutomationCurve(double X1, double Y1, double X2, d
 /// <summary>A point of an automation lane.</summary>
 /// <param name="Beat">Where it is, in arrangement beats; above 0.</param>
 /// <param name="Value">The value from there, in the control's own units.</param>
-/// <param name="Curve">The bend of the segment that ends at this point, or null for a straight line.</param>
+/// <param name="Curve">The bend of the segment that starts at this point, or null for a straight line.</param>
 public readonly record struct AutomationPoint(
     double Beat,
     double Value,
@@ -24,7 +24,7 @@ public readonly record struct AutomationPoint(
 /// <summary>
 /// A track control that can be automated (volume, pan or a send): its value at the start of the
 /// arrangement and the points after it. Between two points the value runs in a straight line, or along
-/// the bend of the later point's <see cref="AutomationPoint.Curve"/>; two points on one beat are a step;
+/// the bend of the earlier point's <see cref="AutomationPoint.Curve"/>; two points on one beat are a step;
 /// after the last point the value stays. The start is an event of its own that Live stamps far before
 /// the arrangement, so the first point ramps from it: to hold the start value up to a beat, begin
 /// with a point on that beat at the start value, as Live writes.

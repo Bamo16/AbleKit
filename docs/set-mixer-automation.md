@@ -72,10 +72,11 @@ refuses a value outside it rather than let Live clamp it.
 - A straight line runs between two events; two on one beat are a step (Live writes a hold of the old value
   and then the jump). After the last event the value stays.
 - 4 events of 650 in send automation (and many in plug-in parameters) carry `CurveControl1X`, `1Y`, `2X`,
-  `2Y`: the control points of a cubic Bezier curve, each between 0 and 1, for the segment that ends at
+  `2Y`: the control points of a cubic Bezier curve, each between 0 and 1, for the segment that starts at
   that event. They are read into `AutomationPoint.Curve` and written back as they were; that they bend the
-  segment from the previous event to this one is inferred from where Live writes them, not proved in
-  Live. Tempo is different: a curved tempo ramp makes `ReplaceTempoChanges` refuse the set
+  segment from this event to the next is inferred from where Live writes them, not proved in Live: of
+  4613 curved events in 72 sets, none is the last of its envelope or followed by one of the same value,
+  and 1202 follow one of the same value. Tempo is different: a curved tempo ramp makes `ReplaceTempoChanges` refuse the set
   (`LiveSet.HasCurvedTempo`), because a list of straight changes would flatten it. In Bamo's library
   3 sets have one.
 - Event ids (`Id`) are unique in a set apart from repeats of a few (15 ids that repeat among 1883 events

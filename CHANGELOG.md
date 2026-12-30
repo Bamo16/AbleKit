@@ -39,6 +39,8 @@ All notable changes to AbleKit are listed here, following
 - **Audio clip fields**: `SetAudioClip` reads `OutMarker`, `HiddenLoopStart`, `HiddenLoopEnd`,
   `FadeInLength`, `FadeOutLength` (in beats; see `docs/set-clip-fades.md` for the measurements) and
   `CrossfadeIn`, and `ClipChanges` edits them. `ClipChanges` refuses a negative fade length.
+- **`LiveSetEditor.SetArrangementLoop`** turns the arrangement loop on over a stretch and puts the play
+  position in it.
 - **`LiveSetEditor.SetTimeSignature`** sets the opening time signature, as `SetTempo` sets the tempo.
 - **MIDI clips**: `SetMidiClip` also reads color, loop start and end, start offset, Loop and
   disabled, and `LiveSetEditor.EditMidiClip` with `MidiClipChanges` edits name, color, position, loop,
