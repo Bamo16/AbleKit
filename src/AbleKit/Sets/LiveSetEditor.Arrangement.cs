@@ -1081,19 +1081,7 @@ public sealed partial class LiveSetEditor
         )
             text.Set(path, raw);
 
-        var (relative, type) = RelativePath(_path, info);
-
-        text.Apply(
-            SampleReference(
-                text.Part,
-                text.Root,
-                info,
-                sampleRate,
-                frames,
-                _ => SetXml.Escape(relative)
-            )
-        );
-        text.Set("SampleRef/FileRef/RelativePathType", type.ToString(CultureInfo.InvariantCulture));
+        text.Apply(SampleReference(text.Part, text.Root, info, sampleRate, frames, _path));
 
         var ids = warp.Markers.All(m => m.Id is null)
             ? [.. warp.Markers.Select((m, i) => m with { Id = i })]

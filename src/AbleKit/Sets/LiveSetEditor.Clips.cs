@@ -324,7 +324,7 @@ public sealed partial class LiveSetEditor
 
     /// <summary>
     /// Points a clip at another audio file the way Live writes a kept sample's reference: the file's
-    /// full path (forward slashes), the name in its relative path (its folders stay), its size, its
+    /// full path (forward slashes), its path from the set's folder (none for a set with no file), its size, its
     /// <c>OriginalCrc</c> (CRC-16 over the first 16384 bytes, which Live uses with the size to find a
     /// moved file), its modified time, and its length and sample rate. The reference's source context is
     /// emptied. The clip's warp, loop and position are not touched: change them with
@@ -358,24 +358,12 @@ public sealed partial class LiveSetEditor
         if (!info.Exists)
             throw new FileNotFoundException("The audio file is not there.", audioFile);
 
-        Commit(
-            SampleReference(
-                _xml,
-                clip,
-                info,
-                sampleRate,
-                frames,
-                relative =>
-                    relative.Length is 0
-                        ? relative
-                        : relative[..(relative.LastIndexOf('/') + 1)] + SetXml.Escape(info.Name)
-            )
-        );
+        Commit(SampleReference(_xml, clip, info, sampleRate, frames, _path));
     }
 
     /// <summary>
-    /// The changes that make a clip's <c>SampleRef</c> describe <paramref name="info"/>, with the
-    /// reference's relative path as <paramref name="relativePath"/> makes it from the one there.
+    /// The changes that make a clip's <c>SampleRef</c> describe <paramref name="info"/>, for a set whose
+    /// file is <paramref name="set"/>.
     /// </summary>
     private static List<Splice?> SampleReference(
         SetXml xml,
@@ -383,21 +371,19 @@ public sealed partial class LiveSetEditor
         FileInfo info,
         int sampleRate,
         long frames,
-        Func<string, string> relativePath
+        string? set
     )
     {
         var full = info.FullName.Replace('\\', '/');
         var sampleRef = xml.Need(clip, "SampleRef");
         var fileRef = xml.Need(sampleRef, "FileRef");
+        var (relative, type) = RelativePath(set, info);
 
         List<Splice?> splices =
         [
             xml.SetValue(fileRef, "Path", SetXml.Escape(full)),
-            xml.SetValue(
-                fileRef,
-                "RelativePath",
-                relativePath(xml.ValueOf(fileRef, "RelativePath"))
-            ),
+            xml.SetValue(fileRef, "RelativePath", SetXml.Escape(relative)),
+            xml.SetValue(fileRef, "RelativePathType", type.ToString(CultureInfo.InvariantCulture)),
             xml.SetValue(
                 fileRef,
                 "OriginalFileSize",

@@ -258,9 +258,12 @@ public sealed class LiveSetEditorTests : IDisposable
         var (removed, added, set) = Edit(e => e.ReplaceClipSample(11, 0, audio, 48000, 96000));
 
         var full = audio.Replace('\\', '/');
+        var fromSet = Path.GetRelativePath(Path.GetDirectoryName(FixturePath)!, audio)
+            .Replace('\\', '/');
 
         Assert.Equal(
             [
+                "<RelativePathType Value=\"3\" />",
                 "<RelativePath Value=\"Samples/Break.wav\" />",
                 "<Path Value=\"C:/Samples/Break.wav\" />",
                 "<OriginalFileSize Value=\"1000\" />",
@@ -283,7 +286,8 @@ public sealed class LiveSetEditorTests : IDisposable
         );
         Assert.Equal(
             [
-                "<RelativePath Value=\"Samples/New Sample.wav\" />",
+                "<RelativePathType Value=\"1\" />",
+                $"<RelativePath Value=\"{fromSet}\" />",
                 $"<Path Value=\"{full}\" />",
                 "<OriginalFileSize Value=\"9\" />",
                 // CRC-16/BUYPASS of "123456789" is Live's checksum of a file this short; the check value is 0xFEE8.
