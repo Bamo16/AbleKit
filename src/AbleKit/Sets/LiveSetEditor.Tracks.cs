@@ -12,6 +12,28 @@ public sealed partial class LiveSetEditor
     [GeneratedRegex("""<PointeeId Value="(\d+)" />""")]
     private static partial Regex PointeeReference { get; }
 
+    /// <summary>A routing's way of naming a track, such as <c>AudioIn/Track.7/PostFxOut</c>.</summary>
+    [GeneratedRegex("""(?:Audio|Midi)(?:In|Out)/Track\.(\d+)""")]
+    private static partial Regex TrackReference { get; }
+
+    /// <summary>The highest id of a track this editor has removed; -1 for none.</summary>
+    private int _removedTrackId = -1;
+
+    /// <summary>
+    /// One above every id a track of the set has, one this editor removed had or a routing names, so a
+    /// routing left pointing at a track that is gone does not pick up a new one.
+    /// </summary>
+    private int NewTrackId(List<XmlNode> tracks) =>
+        tracks
+            .Select(TrackId)
+            .Concat(
+                TrackReference
+                    .Matches(_xml.Text)
+                    .Select(m => int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture))
+            )
+            .Append(_removedTrackId)
+            .Max() + 1;
+
     /// <summary>Changes a track's name (both name elements), color, on/off switch or delay; a property left null stays.</summary>
     /// <param name="trackId">The track's id, <see cref="SetTrack.Id"/>.</param>
     /// <param name="changes">What to change.</param>
@@ -100,8 +122,8 @@ public sealed partial class LiveSetEditor
     }
 
     /// <summary>
-    /// Adds an empty track, made from a track Live wrote (Live 12.4): a new track id (the highest in use
-    /// plus one), automation and modulation targets numbered from <c>NextPointeeId</c>, which moves past
+    /// Adds an empty track, made from a track Live wrote (Live 12.4): a new track id (above every id in
+    /// use, removed by this editor or named by a routing), automation and modulation targets numbered from <c>NextPointeeId</c>, which moves past
     /// them, one send for each return track at Live's lowest level, and one empty session slot for each
     /// scene. A track put in a group routes its audio to the group.
     /// </summary>
@@ -139,7 +161,7 @@ public sealed partial class LiveSetEditor
         var group = Place(tracks, index, groupId);
         var live = LiveSetNode();
         var element = kind is TrackKind.Audio ? "AudioTrack" : "MidiTrack";
-        var newId = tracks.Count is 0 ? 0 : tracks.Max(TrackId) + 1;
+        var newId = NewTrackId(tracks);
         var next = int.Parse(_xml.ValueOf(live, "NextPointeeId"), CultureInfo.InvariantCulture);
         var scenes = _xml.Find(live, "Scenes")?.Children.Count(c => c.Name is "Scene") ?? 0;
         var returns = tracks.Count(t => t.Name is "ReturnTrack");
@@ -242,10 +264,11 @@ public sealed partial class LiveSetEditor
             new(start, end, ""),
             Highlight(tracks, tracks.Where(t => t != track).Select(TrackId).ToList()),
         ]);
+        _removedTrackId = Math.Max(_removedTrackId, trackId);
     }
 
     /// <summary>
-    /// Duplicates a track just below itself, under a new track id (the highest in use plus one) and with
+    /// Duplicates a track just below itself, under a new track id (as <see cref="AddTrack"/> picks one) and with
     /// fresh pointee ids: every automation and modulation target in the copy, and the references to
     /// them, are numbered from <c>NextPointeeId</c>, which moves past them.
     /// </summary>
@@ -267,7 +290,7 @@ public sealed partial class LiveSetEditor
         var (start, end) = _xml.Lines(track);
         var pointee = _xml.Need(live, "NextPointeeId");
         var next = int.Parse(_xml.ValueOf(live, "NextPointeeId"), CultureInfo.InvariantCulture);
-        var newId = tracks.Max(TrackId) + 1;
+        var newId = NewTrackId(tracks);
 
         var ids = new Dictionary<string, int>();
         var copy = IdAttribute.Replace(

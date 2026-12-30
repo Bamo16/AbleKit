@@ -89,6 +89,7 @@ All notable changes to AbleKit are listed here, following
   length, and a moved or duplicated clip with Warp off keeps its seconds at the tempo it lands in.
 - `ReplaceClipSample` writes the path from the set's folder to the new sample, not the old sample's folders.
 - `DuplicateTrack(withClips: false)` drops the clips in the take lanes too.
+- A new track never takes the id of one this editor removed, or one a routing still names.
 - The README section "What AbleKit does with sets, and what it doesn't".
 
 ## [0.1.0-preview.6] - 2026-12-17
