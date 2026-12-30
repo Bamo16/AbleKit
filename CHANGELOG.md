@@ -60,8 +60,7 @@ All notable changes to AbleKit are listed here, following
   and unwarped clips alike). Cut edges get no fade, a crossfade with a clip that is gone or no longer
   touches is switched off, and clip envelopes are dropped when a clip changes track. The clips are
   built from templates written by Live 12.4.17. Session slots are not covered.
-  An unwarped clip counts its loop and markers in seconds; no real set had one to measure that on, so
-  it is unconfirmed in Live.
+  An unwarped clip counts its loop and markers in seconds.
 - **Tracks**: `LiveSetEditor.AddTrack` adds an empty audio or MIDI track at a position, with a name and
   color, from a track Live 12.4 wrote. It takes the next track id and numbers its automation and
   modulation targets from `NextPointeeId`, which moves past them; it gets one send for each return
@@ -84,6 +83,8 @@ All notable changes to AbleKit are listed here, following
   the send lanes of Live's own demo songs.
 - **The tempo Leader**: `SetAudioClip.IsTempoLeader` and `LiveSet.TempoLeader` report the clip the
   set's tempo follows.
+- A tempo edit (`SetTempo`, `ReplaceTempoChanges`) moves the end of each arrangement clip with Warp off, as
+  Live does, and cuts one off at the next clip where it would reach into it.
 - The README section "What AbleKit does with sets, and what it doesn't".
 
 ## [0.1.0-preview.6] - 2026-12-17

@@ -416,6 +416,7 @@ purpose**, with the reason, or **not yet**, which is listed in
 |---|---|---|---|
 | Program and file version that wrote the set | yes | no | out on purpose: Live's own stamp |
 | Opening tempo | yes | `SetTempo` | |
+| Ends of arrangement clips with Warp off, after a tempo edit | yes | moved with the tempo, as Live does; one that would reach into the next clip is cut off there | a set with curved tempo ramps: not yet |
 | Tempo changes along the arrangement (jumps and straight ramps) | yes | `ReplaceTempoChanges`, the whole list | curved ramps: a set that has them is reported (`HasCurvedTempo`) and refused, never flattened |
 | The clip the tempo follows (the Leader) | yes (`LiveSet.TempoLeader`) | no | while there is one, tempo edits and moving, rewarping, overwriting or removing it are refused; turning it off is not planned yet |
 | Opening time signature | yes | `SetTimeSignature` | |

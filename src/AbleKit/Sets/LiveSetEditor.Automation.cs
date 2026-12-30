@@ -23,6 +23,14 @@ public sealed partial class LiveSetEditor
     /// the set reads back with the same list. The main track's tempo value is set to agree with the
     /// opening event. A list equal to the one the set has changes nothing.
     /// </summary>
+    /// <remarks>
+    /// An arrangement clip with Warp off plays seconds, so its end in beats follows the tempo, as in
+    /// Live: the edit moves it. One that would reach into the next clip is cut off at that clip's start,
+    /// with its loop end moved to match and no fade out, and setting the tempo back does not bring the
+    /// cut part back. In a set with curved tempo ramps (<see cref="LiveSet.HasCurvedTempo"/>) no end is
+    /// moved: open and save it in Live. Over a straight ramp the end can differ from Live's by a few
+    /// thousandths of a beat.
+    /// </remarks>
     /// <param name="changes">The changes, in order, each on a beat above 0.</param>
     /// <exception cref="ArgumentException">
     /// A beat is not finite, is 0 or less, or comes before the one before it, or a tempo is outside 20
@@ -64,7 +72,11 @@ public sealed partial class LiveSetEditor
                 "The tempo automation has curved ramps, which AbleKit does not write: replacing the changes would flatten them. Nothing was changed."
             );
 
-        Commit(WriteLane(main, control, lane, "FloatEvent", lane.Opening, wanted, true));
+        CommitTempo(
+            WriteLane(main, control, lane, "FloatEvent", lane.Opening, wanted, true),
+            lane.Opening,
+            changes
+        );
     }
 
     /// <summary>

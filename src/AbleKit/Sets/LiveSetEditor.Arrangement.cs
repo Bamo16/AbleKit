@@ -26,8 +26,8 @@ public sealed partial class LiveSetEditor
     /// <c>docs/adr/0002-clips-overwrite-what-they-land-on.md</c>.
     /// </para>
     /// <para>
-    /// On an unwarped clip Live counts the loop and markers in seconds, which AbleKit assumes and has not
-    /// measured: the clip's length in beats is the file's seconds at the set's tempo from its start.
+    /// On an unwarped clip Live counts the loop and markers in seconds, as its saves show: the
+    /// clip's length in beats is the file's seconds at the set's tempo from its start.
     /// </para>
     /// </remarks>
     /// <param name="trackId">The audio track to add the clip to.</param>
@@ -711,6 +711,64 @@ public sealed partial class LiveSetEditor
     private static bool IsUnwarped(Entry clip) =>
         clip.IsAudio && clip.Text.Has("IsWarped") && !clip.Text.IsTrue("IsWarped");
 
+    /// <summary>The seconds an unwarped clip plays: what Live works its end out from. Null without a <c>Loop</c>.</summary>
+    private static double? Seconds(Entry clip) =>
+        clip.Text.Has("Loop")
+            ? clip.Text.Number("Loop/LoopEnd")
+                - clip.Text.Number("Loop/LoopStart")
+                - clip.Text.Number("Loop/StartRelative")
+            : null;
+
+    /// <summary>
+    /// Ends each unwarped arrangement clip where its seconds now end, as Live does after a tempo edit,
+    /// and writes that with the tempo's own changes. A clip that would reach into the next one is cut
+    /// off at its start.
+    /// </summary>
+    private void CommitTempo(
+        List<Splice?> tempoChanges,
+        double opening,
+        IReadOnlyList<TempoChange> changes
+    )
+    {
+        var old = TempoMap.Of(Set);
+        var run = new Run { Tempo = new TempoMap(opening, changes) };
+
+        // A curved ramp is not one the map can follow, so no end is worked out in a set that has one.
+        var tracks = Set.HasCurvedTempo
+            ? []
+            : Set.Tracks.Where(t =>
+                t.AudioClips.Any(c => c.Location is ClipLocation.Arrangement && !c.Warp.IsWarped)
+            );
+
+        foreach (var track in tracks)
+        {
+            var clips = LaneOf(run, track.Id).Entries;
+
+            for (var i = 0; i < clips.Count; i++)
+            {
+                var clip = clips[i];
+
+                if (!IsUnwarped(clip) || Seconds(clip) is not > 0)
+                    continue;
+
+                var seconds = Seconds(clip)!.Value;
+                var end = run.Tempo.BeatAfter(clip.Start, seconds);
+
+                if (Math.Abs(end - old.BeatAfter(clip.Start, seconds)) <= Tolerance)
+                    continue;
+
+                var next = i + 1 < clips.Count ? clips[i + 1].Start : double.PositiveInfinity;
+
+                if (next > clip.Start + Tolerance && end > next + Tolerance)
+                    TrimEnd(run, clip, next);
+                else
+                    SetBounds(clip, clip.Start, end);
+            }
+        }
+
+        Finish(run, tempoChanges);
+    }
+
     /// <summary>Puts a clip's start and end, and the <c>Time</c> of its element, at a place.</summary>
     private static void SetBounds(Entry clip, double start, double end)
     {
@@ -769,9 +827,9 @@ public sealed partial class LiveSetEditor
     /// longer touches, writes each lane that changed, and moves on <c>NextPointeeId</c>.
     /// </summary>
     /// <returns>The clips of the set that the edit cut.</returns>
-    private List<ClipOverwrite> Finish(Run run)
+    private List<ClipOverwrite> Finish(Run run, IEnumerable<Splice?>? also = null)
     {
-        List<Splice?> splices = [];
+        List<Splice?> splices = [.. also ?? []];
 
         foreach (var lane in run.Lanes.Values)
         {

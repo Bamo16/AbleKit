@@ -269,6 +269,14 @@ public sealed partial class LiveSetEditor
     /// manual value and the automation's opening event so the two agree. Tempo changes after the
     /// opening stay as they are.
     /// </summary>
+    /// <remarks>
+    /// An arrangement clip with Warp off plays seconds, so its end in beats follows the tempo, as in
+    /// Live: the edit moves it. One that would reach into the next clip is cut off at that clip's start,
+    /// with its loop end moved to match and no fade out, and setting the tempo back does not bring the
+    /// cut part back. In a set with curved tempo ramps (<see cref="LiveSet.HasCurvedTempo"/>) no end is
+    /// moved: open and save it in Live. Over a straight ramp the end can differ from Live's by a few
+    /// thousandths of a beat.
+    /// </remarks>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="bpm"/> is outside Live's range.</exception>
     /// <exception cref="InvalidOperationException">A clip leads the set's tempo (<see cref="LiveSet.TempoLeader"/>).</exception>
     public void SetTempo(double bpm)
@@ -281,7 +289,7 @@ public sealed partial class LiveSetEditor
         var main = _xml.Need(LiveSetNode(), "MainTrack");
         var tempo = _xml.Need(main, "DeviceChain/Mixer/Tempo");
 
-        Commit(OpeningValue(main, tempo, SetXml.Number(bpm)));
+        CommitTempo(OpeningValue(main, tempo, SetXml.Number(bpm)), bpm, Set.TempoChanges);
     }
 
     /// <summary>
