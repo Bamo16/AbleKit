@@ -355,4 +355,22 @@ public sealed partial class DeviceTests : IDisposable
             )
         );
     }
+
+    [Fact]
+    public void A_device_added_to_a_chain_with_a_gap_takes_an_id_no_device_has()
+    {
+        var editor = LiveSetEditor.Create();
+        var track = editor.AddTrack(TrackKind.Midi, 0, "Lead");
+        var preset = Preset("a.adv", Device);
+        editor.AddDevice(track, preset);
+
+        // Live numbers devices once and leaves gaps when one is removed.
+        var gapped = SetText.Edit(
+            editor.ToXml().Replace("<Drift Id=\"0\">", "<Drift Id=\"1\">", StringComparison.Ordinal)
+        );
+
+        Assert.Equal(1, gapped.AddDevice(track, preset));
+        Assert.Equal(1, Count(gapped.ToXml(), "<Drift Id=\"1\">"));
+        Assert.Contains("<Drift Id=\"2\">", gapped.ToXml(), StringComparison.Ordinal);
+    }
 }

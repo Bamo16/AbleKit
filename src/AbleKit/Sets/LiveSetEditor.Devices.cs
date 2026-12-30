@@ -48,6 +48,15 @@ public sealed partial class LiveSetEditor
         var live = LiveSetNode();
         var next = int.Parse(_xml.ValueOf(live, "NextPointeeId"), CultureInfo.InvariantCulture);
         var place = devices.Children.Count;
+
+        // Live numbers devices once and leaves gaps, so the count can be an id that is taken.
+        var deviceId =
+            devices
+                .Children.Select(d =>
+                    int.Parse(_xml.Attribute(d, "Id") ?? "-1", CultureInfo.InvariantCulture)
+                )
+                .DefaultIfEmpty(-1)
+                .Max() + 1;
         var count = 0;
 
         // Each target gets an id of its own: a preset writes them all as 0.
@@ -59,11 +68,11 @@ public sealed partial class LiveSetEditor
                     : match.Value
         );
 
-        // The device's place in the chain is an Id on its root element.
+        // The device's id in the chain is on its root element.
         var tag = RootTag.Match(numbered);
         var attributes = IdOnTag.IsMatch(tag.Groups[2].Value)
-            ? IdOnTag.Replace(tag.Groups[2].Value, $" Id=\"{place}\"")
-            : $"{tag.Groups[2].Value} Id=\"{place}\"";
+            ? IdOnTag.Replace(tag.Groups[2].Value, $" Id=\"{deviceId}\"")
+            : $"{tag.Groups[2].Value} Id=\"{deviceId}\"";
 
         numbered =
             $"<{tag.Groups[1].Value}{attributes}{tag.Groups[3].Value}>" + numbered[tag.Length..];
@@ -76,7 +85,7 @@ public sealed partial class LiveSetEditor
 
         Splice put;
 
-        if (devices.IsEmpty)
+        if (devices.IsEmpty || place is 0)
             put = new(
                 devices.Start,
                 devices.End,
