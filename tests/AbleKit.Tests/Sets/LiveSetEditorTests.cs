@@ -469,6 +469,33 @@ public sealed class LiveSetEditorTests : IDisposable
     }
 
     [Fact]
+    public void A_duplicate_without_clips_holds_none_in_its_take_lanes_either()
+    {
+        // A take lane as Live writes one, on the MIDI track, with a clip in it.
+        const string Lanes = """
+            <TakeLanes>
+            <TakeLane Id="0">
+            <ClipAutomation>
+            <Events>
+            <MidiClip Id="9" Time="0" />
+            </Events>
+            </ClipAutomation>
+            </TakeLane>
+            </TakeLanes>
+            """;
+        var xml = SetText.FixtureXml();
+        var track = xml.IndexOf("<MidiTrack Id=\"13\"", StringComparison.Ordinal);
+        var chain = xml.IndexOf("<DeviceChain>", track, StringComparison.Ordinal);
+        var editor = SetText.Edit(
+            xml.Insert(chain, $"<TakeLanes>\n{Lanes.Replace("\r\n", "\n")}\n</TakeLanes>\n")
+        );
+
+        editor.DuplicateTrack(13, withClips: false);
+
+        Assert.Equal(1, editor.ToXml().Split("<MidiClip Id=\"9\"").Length - 1);
+    }
+
+    [Fact]
     public void Locators_are_added_moved_renamed_and_removed()
     {
         var editor = Fixture();

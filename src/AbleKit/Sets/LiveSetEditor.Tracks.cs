@@ -250,7 +250,7 @@ public sealed partial class LiveSetEditor
     /// them, are numbered from <c>NextPointeeId</c>, which moves past them.
     /// </summary>
     /// <param name="trackId">The track to copy.</param>
-    /// <param name="withClips">Whether the copy keeps the track's clips, arrangement and session; otherwise it holds none.</param>
+    /// <param name="withClips">Whether the copy keeps the track's clips, arrangement, session and take lanes; otherwise it holds none.</param>
     /// <param name="name">A name for the copy, in both name elements; the original's name when null.</param>
     /// <returns>The copy's track id.</returns>
     /// <exception cref="KeyNotFoundException">There is no track with this id.</exception>
@@ -328,6 +328,18 @@ public sealed partial class LiveSetEditor
                 )
                     inner.Add(new(node.Start, node.End, "<Value />"));
             }
+        }
+
+        // A take lane's clips are clips of the track too.
+        if (!withClips && part.Find(part.Root, "TakeLanes") is { } lanes)
+        {
+            inner.AddRange(
+                Descendants(lanes)
+                    .Where(n =>
+                        n is { Name: "Events", IsEmpty: false, Parent.Name: "ClipAutomation" }
+                    )
+                    .Select(n => new Splice(n.Start, n.End, "<Events />"))
+            );
         }
 
         // Only one clip leads the tempo, and it is not in the copy.

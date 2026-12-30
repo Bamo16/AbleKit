@@ -88,6 +88,7 @@ All notable changes to AbleKit are listed here, following
 - With Loop off, `EditClip` and `EditMidiClip` move the loop end with a new start or end that changes the
   length, and a moved or duplicated clip with Warp off keeps its seconds at the tempo it lands in.
 - `ReplaceClipSample` writes the path from the set's folder to the new sample, not the old sample's folders.
+- `DuplicateTrack(withClips: false)` drops the clips in the take lanes too.
 - The README section "What AbleKit does with sets, and what it doesn't".
 
 ## [0.1.0-preview.6] - 2026-12-17
