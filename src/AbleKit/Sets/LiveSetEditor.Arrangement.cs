@@ -675,10 +675,11 @@ public sealed partial class LiveSetEditor
             {
                 var at = clip.Text.Number("Loop/StartRelative") + moved;
 
-                clip.Text.Set(
-                    "Loop/StartRelative",
-                    SetXml.Number(Math.Max(at - length * Math.Floor(at / length), 0))
-                );
+                // A start before the loop region plays on into it; only past its end does it wrap.
+                if (at >= 0)
+                    at = Math.Max(at - length * Math.Floor(at / length), 0);
+
+                clip.Text.Set("Loop/StartRelative", SetXml.Number(at));
             }
         }
         else

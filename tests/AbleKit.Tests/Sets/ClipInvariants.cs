@@ -105,7 +105,7 @@ internal static partial class ClipInvariants
         var length = loopEnd - loopStart;
         var at = offset + moved;
 
-        return loopStart + (at - length * Math.Floor(at / length));
+        return loopStart + (at < 0 ? at : at - length * Math.Floor(at / length));
     }
 
     /// <summary>The sample position every audio clip plays at each beat of a grid, by track id and beat.</summary>
