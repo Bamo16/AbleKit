@@ -277,9 +277,13 @@ public sealed partial class LiveSetEditor
     /// moved: open and save it in Live. Over a straight ramp the end can differ from Live's by a few
     /// thousandths of a beat.
     /// </remarks>
+    /// <returns>
+    /// The clips cut off at the next clip's start, each with its old and new end; empty when no audio was
+    /// cut. A clip that only ends earlier or later is not listed.
+    /// </returns>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="bpm"/> is outside Live's range.</exception>
     /// <exception cref="InvalidOperationException">A clip leads the set's tempo (<see cref="LiveSet.TempoLeader"/>).</exception>
-    public void SetTempo(double bpm)
+    public IReadOnlyList<ClipTrim> SetTempo(double bpm)
     {
         if (!(bpm is >= 20 and <= 999))
             throw new ArgumentOutOfRangeException(nameof(bpm), bpm, "must be from 20 to 999");
@@ -289,7 +293,7 @@ public sealed partial class LiveSetEditor
         var main = _xml.Need(LiveSetNode(), "MainTrack");
         var tempo = _xml.Need(main, "DeviceChain/Mixer/Tempo");
 
-        CommitTempo(OpeningValue(main, tempo, SetXml.Number(bpm)), bpm, Set.TempoChanges);
+        return CommitTempo(OpeningValue(main, tempo, SetXml.Number(bpm)), bpm, Set.TempoChanges);
     }
 
     /// <summary>

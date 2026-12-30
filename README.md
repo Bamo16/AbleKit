@@ -316,7 +316,7 @@ var editor = LiveSetEditor.Open(@"C:\Music\Ableton\Projects\Song Project\Song.al
 var track = editor.Set.Tracks[1];
 var clip = track.AudioClips[0];
 
-editor.SetTempo(128);
+var cut = editor.SetTempo(128); // unwarped clips it had to cut off at the next clip
 editor.EditClip(track.Id, clip.Id, new() { Name = "Verse", Gain = 0.8, Markers = clip.Warp.Markers });
 editor.EditTrack(track.Id, new() { Delay = new(-18, DelayUnit.Milliseconds) });
 editor.AddLocator(64, "Chorus");
@@ -416,7 +416,7 @@ purpose**, with the reason, or **not yet**, which is listed in
 |---|---|---|---|
 | Program and file version that wrote the set | yes | no | out on purpose: Live's own stamp |
 | Opening tempo | yes | `SetTempo` | |
-| Ends of arrangement clips with Warp off, after a tempo edit | yes | moved with the tempo, as Live does; one that would reach into the next clip is cut off there | a set with curved tempo ramps: not yet |
+| Ends of arrangement clips with Warp off, after a tempo edit | yes | moved with the tempo, as Live does; one that would reach into the next clip is cut off there, and `SetTempo` and `ReplaceTempoChanges` return those (`ClipTrim`) | a set with curved tempo ramps: not yet |
 | Tempo changes along the arrangement (jumps and straight ramps) | yes | `ReplaceTempoChanges`, the whole list | curved ramps: a set that has them is reported (`HasCurvedTempo`) and refused, never flattened |
 | The clip the tempo follows (the Leader) | yes (`LiveSet.TempoLeader`) | no | while there is one, tempo edits and moving, rewarping, overwriting or removing it are refused; turning it off is not planned yet |
 | Opening time signature | yes | `SetTimeSignature` | |

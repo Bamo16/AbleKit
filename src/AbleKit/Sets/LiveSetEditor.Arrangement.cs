@@ -720,7 +720,7 @@ public sealed partial class LiveSetEditor
     /// and writes that with the tempo's own changes. A clip that would reach into the next one is cut
     /// off at its start.
     /// </summary>
-    private void CommitTempo(
+    private List<ClipTrim> CommitTempo(
         List<Splice?> tempoChanges,
         double opening,
         IReadOnlyList<TempoChange> changes
@@ -728,6 +728,7 @@ public sealed partial class LiveSetEditor
     {
         var old = TempoMap.Of(Set);
         var run = new Run { Tempo = new TempoMap(opening, changes) };
+        List<ClipTrim> trimmed = [];
 
         // A curved ramp is not one the map can follow, so no end is worked out in a set that has one.
         var tracks = Set.HasCurvedTempo
@@ -757,13 +758,18 @@ public sealed partial class LiveSetEditor
                 var next = i + 1 < clips.Count ? clips[i + 1].Start : double.PositiveInfinity;
 
                 if (next > clip.Start + Tolerance && end > next + Tolerance)
+                {
+                    trimmed.Add(new(track.Id, clip.Id, clip.End, next));
                     TrimEnd(run, clip, next);
+                }
                 else
                     SetBounds(clip, clip.Start, end);
             }
         }
 
         Finish(run, tempoChanges);
+
+        return trimmed;
     }
 
     /// <summary>

@@ -550,7 +550,7 @@ AbleKit.Sets.LiveSetEditor.ReplaceMidiNotes(int trackId, int clipId, System.Coll
 AbleKit.Sets.LiveSetEditor.Save(string! backupLabel) -> bool
 AbleKit.Sets.LiveSetEditor.SaveAs(string! path, bool replace = false, string! backupLabel = "AbleKit") -> void
 AbleKit.Sets.LiveSetEditor.Set.get -> AbleKit.Sets.LiveSet!
-AbleKit.Sets.LiveSetEditor.SetTempo(double bpm) -> void
+AbleKit.Sets.LiveSetEditor.SetTempo(double bpm) -> System.Collections.Generic.IReadOnlyList<AbleKit.Sets.ClipTrim!>!
 AbleKit.Sets.LiveSetEditor.ToBytes() -> byte[]!
 AbleKit.Sets.LiveSetEditor.ToXml() -> string!
 AbleKit.Sets.LiveSets
@@ -846,7 +846,7 @@ AbleKit.Sets.LiveSet.TempoLeader.get -> AbleKit.Sets.ClipReference?
 AbleKit.Sets.LiveSetEditor.AddDevice(int trackId, string! presetPath) -> int
 AbleKit.Sets.LiveSetEditor.ReplacePanAutomation(int trackId, AbleKit.Sets.MixerControl! pan) -> void
 AbleKit.Sets.LiveSetEditor.ReplaceSendAutomation(int trackId, int sendIndex, AbleKit.Sets.MixerControl! send) -> void
-AbleKit.Sets.LiveSetEditor.ReplaceTempoChanges(System.Collections.Generic.IReadOnlyList<AbleKit.Sets.TempoChange>! changes) -> void
+AbleKit.Sets.LiveSetEditor.ReplaceTempoChanges(System.Collections.Generic.IReadOnlyList<AbleKit.Sets.TempoChange>! changes) -> System.Collections.Generic.IReadOnlyList<AbleKit.Sets.ClipTrim!>!
 AbleKit.Sets.LiveSetEditor.ReplaceTimeSignatureChanges(System.Collections.Generic.IReadOnlyList<AbleKit.Analysis.TimeSignature>! changes) -> void
 AbleKit.Sets.LiveSetEditor.ReplaceVolumeAutomation(int trackId, AbleKit.Sets.MixerControl! volume) -> void
 AbleKit.Sets.MixerControl
@@ -895,3 +895,21 @@ static AbleKit.Sets.MixerControl.operator ==(AbleKit.Sets.MixerControl? left, Ab
 ~override AbleKit.Sets.AutomationPoint.ToString() -> string
 ~override AbleKit.Sets.ClipReference.Equals(object obj) -> bool
 ~override AbleKit.Sets.ClipReference.ToString() -> string
+AbleKit.Sets.ClipTrim
+AbleKit.Sets.ClipTrim.<Clone>$() -> AbleKit.Sets.ClipTrim!
+AbleKit.Sets.ClipTrim.ClipId.get -> int
+AbleKit.Sets.ClipTrim.ClipId.init -> void
+AbleKit.Sets.ClipTrim.ClipTrim(int TrackId, int ClipId, double OldEnd, double NewEnd) -> void
+AbleKit.Sets.ClipTrim.Deconstruct(out int TrackId, out int ClipId, out double OldEnd, out double NewEnd) -> void
+AbleKit.Sets.ClipTrim.Equals(AbleKit.Sets.ClipTrim? other) -> bool
+AbleKit.Sets.ClipTrim.NewEnd.get -> double
+AbleKit.Sets.ClipTrim.NewEnd.init -> void
+AbleKit.Sets.ClipTrim.OldEnd.get -> double
+AbleKit.Sets.ClipTrim.OldEnd.init -> void
+AbleKit.Sets.ClipTrim.TrackId.get -> int
+AbleKit.Sets.ClipTrim.TrackId.init -> void
+override AbleKit.Sets.ClipTrim.Equals(object? obj) -> bool
+override AbleKit.Sets.ClipTrim.GetHashCode() -> int
+override AbleKit.Sets.ClipTrim.ToString() -> string!
+static AbleKit.Sets.ClipTrim.operator !=(AbleKit.Sets.ClipTrim? left, AbleKit.Sets.ClipTrim? right) -> bool
+static AbleKit.Sets.ClipTrim.operator ==(AbleKit.Sets.ClipTrim? left, AbleKit.Sets.ClipTrim? right) -> bool

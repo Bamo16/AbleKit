@@ -84,7 +84,8 @@ All notable changes to AbleKit are listed here, following
 - **The tempo Leader**: `SetAudioClip.IsTempoLeader` and `LiveSet.TempoLeader` report the clip the
   set's tempo follows.
 - A tempo edit (`SetTempo`, `ReplaceTempoChanges`) moves the end of each arrangement clip with Warp off, as
-  Live does, and cuts one off at the next clip where it would reach into it.
+  Live does, and cuts one off at the next clip where it would reach into it. Both return the clips they
+  cut off (`ClipTrim`: track, clip, old and new end) instead of nothing.
 - With Loop off, `EditClip` and `EditMidiClip` move the loop end with a new start or end that changes the
   length, and a moved or duplicated clip with Warp off keeps its seconds at the tempo it lands in.
 - `ReplaceClipSample` writes the path from the set's folder to the new sample, not the old sample's folders.

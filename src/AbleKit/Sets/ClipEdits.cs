@@ -38,6 +38,19 @@ public sealed record ClipOverwrite(
     IReadOnlyList<int> NewClipIds
 );
 
+/// <summary>
+/// An arrangement clip with Warp off that a tempo edit cut off at the next clip's start, so that part
+/// of what it played is gone (see <see cref="LiveSetEditor.SetTempo"/>).
+/// </summary>
+/// <param name="TrackId">The track the clip is on.</param>
+/// <param name="ClipId">The clip's id.</param>
+/// <param name="OldEnd">Where the clip ended, in arrangement beats, before the edit.</param>
+/// <param name="NewEnd">
+/// Where it ends now: the next clip's start. That is at or past <paramref name="OldEnd"/> in beats, which
+/// is short of where the clip would have had to reach to keep all of its audio.
+/// </param>
+public sealed record ClipTrim(int TrackId, int ClipId, double OldEnd, double NewEnd);
+
 /// <summary>What an edit that puts clips on the arrangement made, and what it overwrote on the way.</summary>
 /// <param name="ClipIds">
 /// The ids of the clips the edit added, duplicated, moved or changed, in the order they were asked for.

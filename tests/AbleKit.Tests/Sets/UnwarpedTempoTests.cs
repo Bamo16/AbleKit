@@ -81,4 +81,28 @@ public sealed class UnwarpedTempoTests : IDisposable
         Assert.Equal((1d, 2d), (clips[0].LoopEnd, clips[1].LoopEnd));
         ClipInvariants.Hold(editor);
     }
+
+    [Fact]
+    public void A_tempo_edit_returns_the_clips_it_cut_off()
+    {
+        var (editor, track) = Set(0, 4);
+        var first = Clips(editor)[0].Id;
+
+        Assert.Empty(editor.SetTempo(60));
+        Assert.Empty(editor.SetTempo(120));
+        Assert.Equal([new ClipTrim(track, first, 4, 4)], editor.SetTempo(240));
+        Assert.Empty(editor.SetTempo(240));
+    }
+
+    [Fact]
+    public void Replacing_the_tempo_changes_returns_the_clips_it_cut_off()
+    {
+        var (editor, track) = Set(8, 12);
+        var first = Clips(editor)[0].Id;
+
+        var cut = editor.ReplaceTempoChanges([new(8, 120), new(8, 240)]);
+
+        Assert.Equal([new ClipTrim(track, first, 12, 12)], cut);
+        Assert.Empty(editor.ReplaceTempoChanges([new(8, 120), new(8, 240)]));
+    }
 }

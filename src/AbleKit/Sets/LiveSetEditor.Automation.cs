@@ -31,6 +31,10 @@ public sealed partial class LiveSetEditor
     /// moved: open and save it in Live. Over a straight ramp the end can differ from Live's by a few
     /// thousandths of a beat.
     /// </remarks>
+    /// <returns>
+    /// The clips cut off at the next clip's start, each with its old and new end; empty when no audio was
+    /// cut. A clip that only ends earlier or later is not listed.
+    /// </returns>
     /// <param name="changes">The changes, in order, each on a beat above 0.</param>
     /// <exception cref="ArgumentException">
     /// A beat is not finite, is 0 or less, or comes before the one before it, or a tempo is outside 20
@@ -40,7 +44,7 @@ public sealed partial class LiveSetEditor
     /// A clip leads the set's tempo (<see cref="LiveSet.TempoLeader"/>), or the tempo automation has
     /// curved ramps (<see cref="LiveSet.HasCurvedTempo"/>), which a list of straight ones would flatten.
     /// </exception>
-    public void ReplaceTempoChanges(IReadOnlyList<TempoChange> changes)
+    public IReadOnlyList<ClipTrim> ReplaceTempoChanges(IReadOnlyList<TempoChange> changes)
     {
         ArgumentNullException.ThrowIfNull(changes);
         RefuseWhileLed("tempo edits");
@@ -65,14 +69,14 @@ public sealed partial class LiveSetEditor
         var wanted = changes.Select(c => new AutomationPoint(c.Beat, c.Bpm)).ToList();
 
         if (!lane.Curved && lane.Points.SequenceEqual(wanted))
-            return;
+            return [];
 
         if (lane.Curved)
             throw new InvalidOperationException(
                 "The tempo automation has curved ramps, which AbleKit does not write: replacing the changes would flatten them. Nothing was changed."
             );
 
-        CommitTempo(
+        return CommitTempo(
             WriteLane(main, control, lane, "FloatEvent", lane.Opening, wanted, true),
             lane.Opening,
             changes
