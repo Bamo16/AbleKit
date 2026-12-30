@@ -6,6 +6,9 @@
 //
 //   dotnet run tools/live-check/build.cs -- <output folder> <folder with the source samples>
 //
+// `--s-only` builds only the crash hunt sets (`--only=S5-travel,S6-tempo-meter` for some of them, which
+// leaves their README and sample as they are); `--d` builds only set D, the edits the reviews changed.
+//
 // The output folder must already hold: A\Samples (If Only 40s.flac, Silence 2s.flac, the Dirt Man
 // Instrumental flac with its .asd) and "Outside samples" (Outside If Only 24s.flac, Outside If Only 24s
 // (replacement).flac, the Dirt Man Vocal flac with its .asd). The script never writes to a real set.
@@ -121,6 +124,12 @@ var dirtMan = Audio(Path.Combine(inside, "Carter Vail - Dirt Man (Instrumental -
 var outsideIfOnly = Audio(Path.Combine(outside, "Outside If Only 24s.flac"));
 var replacement = Audio(Path.Combine(outside, "Outside If Only 24s (replacement).flac"));
 var vocal = Audio(Path.Combine(outside, "Carter Vail - Dirt Man (Vocal - Full).flac"));
+
+if (args.Contains("--d"))
+{
+    BuildD();
+    return;
+}
 
 if (args.Contains("--s-only"))
 {
@@ -479,9 +488,18 @@ BuildA("R5", audio: true, midi: false, automation: true, loop: (144, 64), tempo:
 // `--s-only` after the output folder builds only the S sets (the other sets stay as they are).
 void BuildStressSets()
 {
+    var wanted = args.FirstOrDefault(a => a.StartsWith("--only=", StringComparison.Ordinal))
+        ?[7..].Split(',');
     var sFolder = Path.Combine(root, "S");
     Directory.CreateDirectory(Path.Combine(sFolder, "Samples"));
-    File.Copy(silence.File, Path.Combine(sFolder, "Samples", "Silence 2s.flac"), overwrite: true);
+
+    if (wanted is null || !File.Exists(Path.Combine(sFolder, "Samples", "Silence 2s.flac")))
+        File.Copy(
+            silence.File,
+            Path.Combine(sFolder, "Samples", "Silence 2s.flac"),
+            overwrite: true
+        );
+
     var sSilence = Audio(Path.Combine(sFolder, "Samples", "Silence 2s.flac"));
 
     void BuildS(
@@ -496,6 +514,9 @@ void BuildStressSets()
         int midiTracks = 0
     )
     {
+        if (wanted is not null && !wanted.Contains(name))
+            return;
+
         var e = Start(LiveSetEditor.Create(), sFolder);
         var scratch = Path.Combine(sFolder, "_build.als");
 
@@ -737,6 +758,9 @@ void BuildStressSets()
     BuildS("S6-tempo-meter", 1, A2Tempo, A2Meters, null, [4, 5]);
     BuildS("S7-curves-midi", 6, null, null, Curves, [4], midiTracks: 2);
 
+    if (wanted is not null)
+        return;
+
     File.WriteAllText(
         Path.Combine(sFolder, "README.md"),
         """
@@ -763,6 +787,265 @@ void BuildStressSets()
 }
 
 BuildStressSets();
+
+// ---------------------------------------------------------------- Set D
+// One track per edit the two reviews changed, each in a stretch of its own with a locator, a clip to
+// compare with where that helps, and every track at -6 dB. It is built in a folder below D and written
+// to D\D.als with SaveAs, so the sample paths in it are the rewritten ones.
+void BuildD()
+{
+    var folder = Path.Combine(root, "D");
+    var samples = Path.Combine(folder, "Samples");
+    var other = Path.Combine(folder, "Other folder");
+    var work = Path.Combine(folder, "_work");
+    var final = Path.Combine(folder, "D.als");
+
+    if (File.Exists(final) || Directory.Exists(Path.Combine(folder, "D Project")))
+        throw new IOException($"{folder} already holds a set D: move it away first.");
+
+    foreach (var d in new[] { samples, other, work })
+        Directory.CreateDirectory(d);
+
+    // Short pieces of the drum loop, so that a whole file shows as one clip.
+    (string File, int Rate, long Frames) Cut(
+        string to,
+        double from,
+        double seconds,
+        string? filter = null
+    )
+    {
+        var psi = new ProcessStartInfo("ffmpeg")
+        {
+            ArgumentList =
+            {
+                "-v",
+                "error",
+                "-y",
+                "-ss",
+                from.ToString(CultureInfo.InvariantCulture),
+                "-t",
+                seconds.ToString(CultureInfo.InvariantCulture),
+                "-i",
+                ifOnly.File,
+            },
+        };
+
+        if (filter is not null)
+        {
+            psi.ArgumentList.Add("-af");
+            psi.ArgumentList.Add(filter);
+        }
+
+        psi.ArgumentList.Add(to);
+
+        using var p = Process.Start(psi)!;
+        p.WaitForExit();
+
+        return p.ExitCode == 0 ? Audio(to) : throw new IOException($"ffmpeg could not write {to}");
+    }
+
+    var hit = Cut(Path.Combine(samples, "New clip 1s.flac"), 8, 1);
+    var two = Cut(Path.Combine(samples, "Loop 2s.flac"), 10, 2);
+    var four = Cut(Path.Combine(samples, "Loop 4s.flac"), 12, 4);
+    var reversed = Cut(Path.Combine(other, "Reversed 2s.flac"), 10, 2, "areverse");
+
+    var song = Path.Combine(samples, Path.GetFileName(dirtMan.File));
+    File.Copy(dirtMan.File, song, overwrite: true);
+    File.Copy(dirtMan.File + ".asd", song + ".asd", overwrite: true);
+    var warped = Audio(song);
+
+    var scratch = Path.Combine(work, "_build.als");
+    var e = LiveSetEditor.Create();
+    e.SaveAs(scratch);
+
+    int Track(int index, TrackKind kind, string name, int color)
+    {
+        var id = e.AddTrack(kind, index, name, color);
+        e.ReplaceVolumeAutomation(id, new(0.5, []));
+        return id;
+    }
+
+    var t1 = Track(0, TrackKind.Audio, "Matches the full one from beat 3", 14);
+    var t2 = Track(1, TrackKind.Audio, "1 bar left, then a new clip", 22);
+    var t3 = Track(2, TrackKind.Audio, "3 bars of wave, no blank end", 25);
+    var t4 = Track(3, TrackKind.Audio, "Moved: longer, same whole wave", 8);
+    var t5 = Track(4, TrackKind.Audio, "3 clips touch, no overlap", 17);
+    var t6 = Track(5, TrackKind.Audio, "Ramp: one clip, whole wave", 30);
+    var t7 = Track(6, TrackKind.Audio, "Reversed wave, not missing", 5);
+    var t8 = Track(7, TrackKind.Midi, "3 devices: Drift, 2 Reverbs", 13);
+
+    SetAudioClip Clip(int track, int id) =>
+        e.Set.Tracks.First(t => t.Id == track).AudioClips.First(c => c.Id == id);
+
+    // A piece of the song from 32 beats into it, plus `from`.
+    (int Id, double At) Song(int track, double start, double length, string name)
+    {
+        var id = AddClip(e, track, warped, start);
+        var at = Clip(track, id).LoopStart + 32;
+        e.EditClip(
+            track,
+            id,
+            new()
+            {
+                Name = name,
+                End = start + length,
+                IsLooped = false,
+                LoopStart = at,
+                LoopEnd = at + length,
+                StartOffset = 0,
+                OutMarker = at + length,
+                FadeInLength = 0,
+                FadeOutLength = 0,
+            }
+        );
+        return (id, at);
+    }
+
+    void Named(int track, (string File, int Rate, long Frames) a, double start, string name)
+    {
+        var id = AddClip(e, track, a, start);
+        e.EditClip(track, id, new() { Name = name });
+    }
+
+    // 1: looped, starting a bar before its loop; a clip lands on its first two beats.
+    foreach (var (start, name) in new[] { (0d, "cut"), (8d, "full") })
+    {
+        var (id, at) = Song(t1, start, 8, name);
+        e.EditClip(
+            t1,
+            id,
+            new()
+            {
+                IsLooped = true,
+                LoopStart = at + 4,
+                LoopEnd = at + 8,
+                StartOffset = -4,
+                OutMarker = at + 8,
+            }
+        );
+    }
+
+    Named(t1, hit, 0, "new");
+
+    // 2: Loop off, cut at its end by a clip landing on its second bar.
+    Song(t2, 16, 8, "was 2 bars");
+    Named(t2, two, 20, "new");
+    Song(t2, 24, 8, "full");
+
+    // 3: Loop off, resized from 2 bars to 3.
+    Song(t3, 32, 8, "2 bars");
+    var (resized, _) = Song(t3, 40, 8, "resized to 3");
+    e.EditClip(t3, resized, new() { End = 52 });
+
+    // 4 to 6: unwarped clips, laid out at 120 BPM.
+    Named(t4, two, 52, "at 120");
+    var moved = AddClip(e, t4, two, 40);
+    e.EditClip(t4, moved, new() { Name = "moved to 180" });
+
+    foreach (var (start, name) in new[] { (72d, "a"), (76d, "b"), (80d, "c") })
+        Named(t5, two, start, name);
+
+    Named(t6, four, 96, "under the ramp");
+
+    var trimmed = e.ReplaceTempoChanges([
+        new(56, 120),
+        new(56, 180),
+        new(92, 180),
+        new(92, 120),
+        new(96, 120),
+        new(112, 200),
+    ]);
+
+    foreach (var cut in trimmed)
+        Console.WriteLine(
+            $"D trimmed: track {cut.TrackId} clip {cut.ClipId} {cut.OldEnd} -> {cut.NewEnd}"
+        );
+
+    e.MoveClips([new(t4, moved, 60)]);
+
+    // 7: the sample swapped for one in another folder.
+    var swapped = AddClip(e, t7, two, 112);
+    e.ReplaceClipSample(t7, swapped, reversed.File, reversed.Rate, reversed.Frames);
+    e.EditClip(t7, swapped, new() { Name = "replaced" });
+
+    // 8: a chain whose device ids have a gap, as after a device is deleted in Live, then one more.
+    var notes = e.AddMidiClip(t8, 124, 132, "Notes").ClipIds[0];
+    e.ReplaceMidiNotes(
+        t8,
+        notes,
+        [new(60, 0, 2, 60), new(64, 2, 2, 60), new(67, 4, 2, 60), new(72, 6, 2, 60)]
+    );
+    e.AddDevice(t8, drift);
+    e.AddDevice(t8, reverb);
+    e.AddDevice(t8, reverb);
+
+    foreach (
+        var (beat, name) in new[]
+        {
+            (0d, "1 cut at start"),
+            (16d, "2 cut at end"),
+            (32d, "3 resized"),
+            (52d, "4 moved"),
+            (72d, "5 tempo up"),
+            (96d, "6 ramp"),
+            (112d, "7 replaced"),
+            (124d, "8 devices"),
+        }
+    )
+        e.AddLocator(beat, name);
+
+    e.SaveAs(scratch, replace: true);
+
+    // Takes the middle device (id 1) out of the text, then adds another through the editor.
+    string text;
+
+    using (
+        var gz = new System.IO.Compression.GZipStream(
+            File.OpenRead(scratch),
+            System.IO.Compression.CompressionMode.Decompress
+        )
+    )
+    using (var r = new StreamReader(gz))
+        text = r.ReadToEnd();
+
+    var middle = new Regex(
+        "^([ \t]+)<Reverb Id=\"1\"[^\n]*\n.*?^\\1</Reverb>\r?\n",
+        RegexOptions.Singleline | RegexOptions.Multiline
+    );
+
+    if (middle.Count(text) != 1)
+        throw new InvalidDataException("The middle device was not found.");
+
+    using (
+        var o = new System.IO.Compression.GZipStream(
+            File.Create(scratch),
+            System.IO.Compression.CompressionLevel.Optimal
+        )
+    )
+        o.Write(new UTF8Encoding(false).GetBytes(middle.Replace(text, "", 1)));
+
+    var again = LiveSetEditor.Open(scratch);
+    again.AddDevice(t8, reverb);
+    again.SaveAs(final);
+    Directory.Delete(work, recursive: true);
+    File.Copy(final, Path.Combine(asWritten, "D.als"), overwrite: true);
+
+    var ramp = again.Set.Tracks.First(t => t.Id == t6).AudioClips.Single();
+    Console.WriteLine($"D ramp clip ends at beat {ramp.End}");
+
+    File.WriteAllText(
+        Path.Combine(folder, "README.md"),
+        """
+        # AbleKit set D: open `D.als` in Live 12 Lite, Arrangement view (one locator per edit, under a minute)
+        No dialog and no missing or offline sample should appear; every track should match its name.
+        1: "cut" starts at beat 3 and from there looks like "full" from its beat 3. 2: "was 2 bars" is 1 bar, then "new".
+        3: "resized to 3" shows wave through all 3 bars. 4: "moved to 180" is 1.5 bars, with the same whole wave as "at 120".
+        5: clips a and b are 1 bar (cut), c is 1.5 bars; they touch, none overlap. 6: the clip shows its whole wave, no blank, and ends just after 27.2.
+        7: "replaced" has a reversed wave (from `Other folder`). 8: the track has Drift, Reverb, Reverb; the notes play.
+        Then File > Save (Live makes its own `D Project` copy) and tell the coordinator, so an agent can compare the two.
+        """
+    );
+}
 
 // ---------------------------------------------------------------- Checks
 var pointee = new Regex("<(?:[\\w.]*Target[s.\\d]*|Pointee) Id=\"(\\d+)\"");
